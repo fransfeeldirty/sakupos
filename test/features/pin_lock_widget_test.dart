@@ -120,7 +120,7 @@ void main() {
     await teardownApp(tester, db);
   });
 
-  testWidgets('POS Dual Pricing toggle & responsive portrait 768x1024 layout render cleanly', (
+  testWidgets('Portrait orientation is blocked with landscape-only guard', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(768, 1024);
@@ -139,11 +139,33 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Putar Perangkat ke Mode Landscape'), findsOneWidget);
+    expect(find.text('Masukkan 6 Digit PIN'), findsNothing);
+
+    await teardownApp(tester, db);
+  });
+
+  testWidgets('POS Dual Pricing toggle & CMS navigation work cleanly in landscape 1280x800', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWith(() => _TestDatabaseController(db)),
+        ],
+        child: const SeporsiApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
     // Login as Admin (123456)
     await enterPin(tester, '123456');
-
-    // Portrait mode shows compact bottom bar ("Lihat Keranjang")
-    expect(find.text('Lihat Keranjang'), findsOneWidget);
 
     // Toggle to Online mode -> displays online banner & Online prices
     await tester.tap(find.text('Online'));
@@ -156,14 +178,13 @@ void main() {
     // Tap Choco Muffin to add to cart (Online price Rp 15.000)
     await tester.tap(find.text('Choco Muffin'));
     await tester.pumpAndSettle();
-    expect(find.text('1 item di keranjang'), findsOneWidget);
+    expect(find.text('1 item'), findsOneWidget);
 
-    // Navigate to CMS Admin and verify menu page renders cleanly in portrait
-    await tester.tap(find.text('CMS'));
+    // Navigate to CMS Admin and verify menu page & compact CTA button
+    await tester.tap(find.text('CMS Admin'));
     await tester.pumpAndSettle();
     expect(find.text('Kategori & Menu'), findsAtLeastNWidgets(1));
 
-    // Verify CMS header CTA button is compact (not stretched full width inside Wrap)
     final addMenuBtnSize = tester.getSize(find.text('Tambah Menu'));
     expect(addMenuBtnSize.width, lessThan(200));
 

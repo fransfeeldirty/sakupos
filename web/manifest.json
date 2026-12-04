@@ -6,7 +6,7 @@
     "background_color": "#FAF9F7",
     "theme_color": "#2D1B12",
     "description": "Aplikasi kasir Mini POS & CMS 100% Offline untuk Kafe Seporsi.",
-    "orientation": "landscape-primary",
+    "orientation": "landscape",
     "prefer_related_applications": false,
     "icons": [
         {

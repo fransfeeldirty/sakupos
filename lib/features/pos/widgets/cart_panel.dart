@@ -116,19 +116,29 @@ class _CartPanelState extends ConsumerState<CartPanel> {
               children: [
                 Text('Keranjang', style: AppTextStyles.h2),
                 const SizedBox(width: 8),
-                StatusPill(
-                  label: '${posState.totalItemCount} item',
-                  tone: posState.items.isEmpty
-                      ? StatusTone.neutral
-                      : posState.orderType == OrderType.online
-                          ? StatusTone.online
-                          : StatusTone.accent,
-                  tabular: true,
+                Flexible(
+                  child: StatusPill(
+                    label: '${posState.totalItemCount} item',
+                    tone: posState.items.isEmpty
+                        ? StatusTone.neutral
+                        : posState.orderType == OrderType.online
+                            ? StatusTone.online
+                            : StatusTone.accent,
+                    tabular: true,
+                  ),
                 ),
                 const Spacer(),
                 if (posState.items.isNotEmpty)
                   TextButton.icon(
                     onPressed: _confirmClearCart,
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     icon: const FaIcon(
                       FontAwesomeIcons.trash,
                       size: 12,

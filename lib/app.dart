@@ -3,7 +3,10 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/theme/app_colors.dart';
+import 'core/theme/app_text_styles.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/seporsi_logo.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/pin_lock_screen.dart';
 import 'features/cms/bundling_page.dart';
@@ -114,6 +117,72 @@ class SeporsiApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      builder: (context, child) {
+        final size = MediaQuery.sizeOf(context);
+        final isPortrait = size.height > size.width;
+        if (isPortrait) {
+          return const _LandscapeRequiredGuard();
+        }
+        return child ?? const SizedBox.shrink();
+      },
+    );
+  }
+}
+
+class _LandscapeRequiredGuard extends StatelessWidget {
+  const _LandscapeRequiredGuard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.bgCanvas,
+      body: SafeArea(
+        child: Center(
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 420),
+            margin: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(28),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SeporsiLogo(large: true),
+                const SizedBox(height: 20),
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: AppColors.brandAccentSoft,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.screen_rotation_rounded,
+                    size: 28,
+                    color: AppColors.brandAccent,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Putar Perangkat ke Mode Landscape',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.h2,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Aplikasi Kafe Seporsi Mini POS & CMS hanya dapat digunakan dalam orientasi mendatar (landscape).',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.caption,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
