@@ -5,7 +5,9 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/update_checker.dart';
 import '../../core/widgets/seporsi_logo.dart';
+import '../../core/widgets/update_banner.dart';
 import 'auth_controller.dart';
 
 class PinLockScreen extends ConsumerStatefulWidget {
@@ -91,6 +93,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
+    final updateState = ref.watch(updateControllerProvider);
     final disabled = auth.isLockedOut || auth.isVerifying;
 
     return Focus(
@@ -100,8 +103,12 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
       child: Scaffold(
         backgroundColor: AppColors.bgCanvas,
         body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
+          child: Column(
+            children: [
+              const UpdateBanner(),
+              Expanded(
+                child: Center(
+                  child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 440),
@@ -199,9 +206,10 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
                                       icon: FontAwesomeIcons.circleExclamation,
                                     )
                                   : Text(
-                                      'Mode 100% Offline • Data tersimpan lokal',
+                                      'v${updateState.currentVersion} • Mode 100% Offline • Data tersimpan lokal',
                                       style: AppTextStyles.caption.copyWith(
                                         color: AppColors.textMuted,
+                                        fontFeatures: AppTextStyles.tabular,
                                       ),
                                     ),
                         ),
@@ -251,6 +259,9 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
                 ),
               ),
             ),
+          ),
+              ),
+            ],
           ),
         ),
       ),
