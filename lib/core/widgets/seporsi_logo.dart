@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
@@ -9,55 +8,64 @@ class SeporsiLogo extends StatelessWidget {
     super.key,
     this.subtitle,
     this.compact = false,
+    this.large = false,
   });
 
   final String? subtitle;
   final bool compact;
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
-    final badgeSize = compact ? 34.0 : 40.0;
+    if (large) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.asset(
+            'assets/images/seporsi_logo.png',
+            height: 112,
+            fit: BoxFit.contain,
+            semanticLabel: 'Logo Kafe Seporsi',
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              subtitle!,
+              style: AppTextStyles.captionMedium.copyWith(
+                color: AppColors.textMuted,
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: badgeSize,
-          height: badgeSize,
-          decoration: BoxDecoration(
-            color: AppColors.brandPrimary,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          alignment: Alignment.center,
-          child: FaIcon(
-            FontAwesomeIcons.mugHot,
-            color: Colors.white,
-            size: compact ? 16 : 18,
-          ),
+        Image.asset(
+          'assets/images/seporsi_logo.png',
+          height: compact ? 38 : 46,
+          fit: BoxFit.contain,
+          semanticLabel: 'Logo Kafe Seporsi',
         ),
-        const SizedBox(width: 10),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Seporsi',
-              style: (compact ? AppTextStyles.h3 : AppTextStyles.h2).copyWith(
-                color: AppColors.brandPrimary,
-                fontWeight: FontWeight.w700,
-                height: 1.1,
+        if (subtitle != null) ...[
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSubtle,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              subtitle!,
+              style: AppTextStyles.label.copyWith(
+                color: AppColors.textSecondary,
+                fontSize: 10.5,
               ),
             ),
-            if (subtitle != null)
-              Text(
-                subtitle!,
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.textMuted,
-                  fontSize: 11,
-                  height: 1.2,
-                ),
-              ),
-          ],
-        ),
+          ),
+        ],
       ],
     );
   }

@@ -1,12 +1,12 @@
 {
-    "name": "seporsi_mini_pos",
-    "short_name": "seporsi_mini_pos",
+    "name": "Kafe Seporsi — Mini POS & CMS",
+    "short_name": "Seporsi POS",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#FAF9F7",
+    "theme_color": "#2D1B12",
+    "description": "Aplikasi kasir Mini POS & CMS 100% Offline untuk Kafe Seporsi.",
+    "orientation": "landscape-primary",
     "prefer_related_applications": false,
     "icons": [
         {
