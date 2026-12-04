@@ -23,7 +23,7 @@ class SeporsiLogo extends StatelessWidget {
         children: [
           Image.asset(
             'assets/images/seporsi_logo.png',
-            height: 112,
+            height: 88,
             fit: BoxFit.contain,
             semanticLabel: 'Logo Kafe Seporsi',
           ),

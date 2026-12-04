@@ -118,12 +118,60 @@ class SeporsiApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       builder: (context, child) {
-        final size = MediaQuery.sizeOf(context);
+        final mq = MediaQuery.of(context);
+        final size = mq.size;
         final isPortrait = size.height > size.width;
         if (isPortrait) {
           return const _LandscapeRequiredGuard();
         }
-        return child ?? const SizedBox.shrink();
+
+        // Adaptive landscape viewport scaling for compact 8"–9" tablets
+        // (e.g. Realme Pad Mini: 1340x800px @ 1.5x DPR = 893x533dp) so the full
+        // split-view POS & CMS UI never looks zoomed-in while preserving exact aspect ratio.
+        const double targetMinWidth = 1180;
+        const double targetMinHeight = 700;
+        final double widthScale = size.width / targetMinWidth;
+        final double heightScale = size.height / targetMinHeight;
+        final double scale = (widthScale < heightScale ? widthScale : heightScale)
+            .clamp(0.68, 1.0);
+
+        final currentTextScale = mq.textScaler.scale(1.0);
+        final clampedTextScaler =
+            TextScaler.linear(currentTextScale.clamp(0.85, 1.05));
+
+        if (scale >= 0.999) {
+          return MediaQuery(
+            data: mq.copyWith(textScaler: clampedTextScaler),
+            child: child ?? const SizedBox.shrink(),
+          );
+        }
+
+        final logicalSize = Size(size.width / scale, size.height / scale);
+        EdgeInsets scaleInsets(EdgeInsets e) => EdgeInsets.fromLTRB(
+              e.left / scale,
+              e.top / scale,
+              e.right / scale,
+              e.bottom / scale,
+            );
+
+        return FittedBox(
+          fit: BoxFit.fill,
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: logicalSize.width,
+            height: logicalSize.height,
+            child: MediaQuery(
+              data: mq.copyWith(
+                size: logicalSize,
+                padding: scaleInsets(mq.padding),
+                viewPadding: scaleInsets(mq.viewPadding),
+                viewInsets: scaleInsets(mq.viewInsets),
+                textScaler: clampedTextScaler,
+              ),
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
+        );
       },
     );
   }

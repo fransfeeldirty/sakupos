@@ -196,4 +196,43 @@ void main() {
 
     await teardownApp(tester, db);
   });
+
+  testWidgets('Realme Pad Mini (1340x800px @ 1.5x DPR -> 893x533dp) renders full split-view POS & CMS cleanly', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1340, 800);
+    tester.view.devicePixelRatio = 1.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    await seedTestFixtures(db);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWith(() => _TestDatabaseController(db)),
+        ],
+        child: const SeporsiApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Login as Admin on Realme Pad Mini viewport
+    await enterPin(tester, '123456');
+
+    // Verify full landscape split-view is active (Cart panel visible directly, NOT compact bottom bar)
+    expect(find.text('Keranjang'), findsOneWidget);
+    expect(find.text('Lihat Keranjang'), findsNothing);
+    expect(find.text('CMS Admin'), findsOneWidget);
+
+    // Navigate to CMS and verify permanent sidebar renders cleanly
+    await tester.tap(find.text('CMS Admin'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kembali ke Kasir'), findsOneWidget);
+
+    await teardownApp(tester, db);
+  });
 }
