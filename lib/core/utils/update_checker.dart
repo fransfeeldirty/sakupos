@@ -1,12 +1,17 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 
-const String kGithubRepository = 'harismuda/project-pos-mobile';
+/// Public distribution repository holding ONLY release `.apk` and `version.json`
+/// (main source code repository remains 100% Private).
+const String kReleaseRepository = 'harismuda/seporsi-pos-releases';
+const String kReleaseManifestUrl =
+    'https://github.com/$kReleaseRepository/releases/latest/download/version.json';
 const String kGithubLatestReleaseUrl =
-    'https://api.github.com/repos/$kGithubRepository/releases/latest';
+    'https://api.github.com/repos/$kReleaseRepository/releases/latest';
 const String kFallbackAppVersion = '1.0.0';
 
 class AppUpdateInfo {
@@ -76,20 +81,116 @@ Future<String> getCurrentAppVersion() async {
   return kFallbackAppVersion;
 }
 
-/// Checks GitHub Releases for a newer version.
-/// 100% offline-safe: silently returns `null` on network errors, timeouts, or non-200 responses.
+AppUpdateInfo? _parseManifestJson(
+  Map<String, dynamic> data,
+  String currentVersion,
+) {
+  final tagName = (data['tag'] as String?)?.trim() ??
+      (data['version'] as String?)?.trim() ??
+      '';
+  if (tagName.isEmpty || !isNewerVersion(currentVersion, tagName)) {
+    return null;
+  }
+
+  final releasePageUrl = (data['release_url'] as String?)?.trim() ??
+      'https://github.com/$kReleaseRepository/releases/latest';
+  final apkUrl = (data['apk_url'] as String?)?.trim() ?? '';
+  final releaseNotes = (data['notes'] as String?)?.trim() ?? '';
+  final publishedRaw = data['published_at'] as String?;
+
+  return AppUpdateInfo(
+    currentVersion: currentVersion,
+    latestVersion: normalizeVersionLabel(tagName),
+    tagName: tagName.startsWith('v') ? tagName : 'v$tagName',
+    releaseNotes: releaseNotes,
+    downloadUrl: apkUrl.isNotEmpty ? apkUrl : releasePageUrl,
+    releasePageUrl: releasePageUrl,
+    publishedAt: publishedRaw != null ? DateTime.tryParse(publishedRaw) : null,
+  );
+}
+
+AppUpdateInfo? _parseGithubReleaseApiJson(
+  Map<String, dynamic> data,
+  String currentVersion,
+) {
+  final tagName = (data['tag_name'] as String?)?.trim() ?? '';
+  if (tagName.isEmpty || !isNewerVersion(currentVersion, tagName)) {
+    return null;
+  }
+
+  final releasePageUrl = (data['html_url'] as String?)?.trim() ??
+      'https://github.com/$kReleaseRepository/releases/latest';
+  final releaseNotes = (data['body'] as String?)?.trim() ?? '';
+  final publishedRaw = data['published_at'] as String?;
+
+  var downloadUrl = releasePageUrl;
+  final assets = data['assets'];
+  if (assets is List) {
+    for (final asset in assets) {
+      if (asset is Map<String, dynamic>) {
+        final name = (asset['name'] as String?)?.toLowerCase() ?? '';
+        final url = (asset['browser_download_url'] as String?)?.trim() ?? '';
+        if (name.endsWith('.apk') && url.isNotEmpty) {
+          downloadUrl = url;
+          break;
+        }
+      }
+    }
+  }
+
+  return AppUpdateInfo(
+    currentVersion: currentVersion,
+    latestVersion: normalizeVersionLabel(tagName),
+    tagName: tagName,
+    releaseNotes: releaseNotes,
+    downloadUrl: downloadUrl,
+    releasePageUrl: releasePageUrl,
+    publishedAt: publishedRaw != null ? DateTime.tryParse(publishedRaw) : null,
+  );
+}
+
+/// Checks `harismuda/seporsi-pos-releases` for a newer version.
+/// - On native Android/Windows: fetches static `version.json` asset first (zero API rate limit!),
+///   falling back to GitHub Releases API if unavailable.
+/// - On Web: uses CORS-enabled GitHub Releases API directly.
+/// - 100% offline-safe: silently returns `null` on network errors, timeouts, or non-200 responses.
 Future<AppUpdateInfo?> checkLatestGithubRelease({
   http.Client? client,
   String? currentVersionOverride,
+  bool? preferManifestOverride,
 }) async {
   final ownClient = client == null;
   final httpClient = client ?? http.Client();
+  final preferManifest = preferManifestOverride ?? !kIsWeb;
+
   try {
     final currentVersion = normalizeVersionLabel(
       currentVersionOverride ?? await getCurrentAppVersion(),
     );
 
-    final response = await httpClient
+    // 1. Primary on native: direct `version.json` from release CDN (no 60 req/hr API rate limit)
+    if (preferManifest) {
+      try {
+        final manifestResp = await httpClient
+            .get(
+              Uri.parse(kReleaseManifestUrl),
+              headers: const {'User-Agent': 'Seporsi-Mini-POS'},
+            )
+            .timeout(const Duration(seconds: 5));
+
+        if (manifestResp.statusCode == 200) {
+          final decoded = jsonDecode(manifestResp.body);
+          if (decoded is Map<String, dynamic>) {
+            return _parseManifestJson(decoded, currentVersion);
+          }
+        }
+      } catch (_) {
+        // Fall through to GitHub Releases API
+      }
+    }
+
+    // 2. Fallback / Web primary: GitHub Releases API (CORS enabled)
+    final apiResp = await httpClient
         .get(
           Uri.parse(kGithubLatestReleaseUrl),
           headers: const {
@@ -99,48 +200,12 @@ Future<AppUpdateInfo?> checkLatestGithubRelease({
         )
         .timeout(const Duration(seconds: 5));
 
-    if (response.statusCode != 200) return null;
+    if (apiResp.statusCode != 200) return null;
 
-    final data = jsonDecode(response.body);
-    if (data is! Map<String, dynamic>) return null;
+    final decoded = jsonDecode(apiResp.body);
+    if (decoded is! Map<String, dynamic>) return null;
 
-    final tagName = (data['tag_name'] as String?)?.trim() ?? '';
-    if (tagName.isEmpty) return null;
-
-    if (!isNewerVersion(currentVersion, tagName)) return null;
-
-    final releasePageUrl = (data['html_url'] as String?)?.trim() ??
-        'https://github.com/$kGithubRepository/releases/latest';
-    final releaseNotes = (data['body'] as String?)?.trim() ?? '';
-    final publishedRaw = data['published_at'] as String?;
-    final publishedAt =
-        publishedRaw != null ? DateTime.tryParse(publishedRaw) : null;
-
-    // Prefer attached .apk asset for direct tablet installation; fallback to release page
-    var downloadUrl = releasePageUrl;
-    final assets = data['assets'];
-    if (assets is List) {
-      for (final asset in assets) {
-        if (asset is Map<String, dynamic>) {
-          final name = (asset['name'] as String?)?.toLowerCase() ?? '';
-          final url = (asset['browser_download_url'] as String?)?.trim() ?? '';
-          if (name.endsWith('.apk') && url.isNotEmpty) {
-            downloadUrl = url;
-            break;
-          }
-        }
-      }
-    }
-
-    return AppUpdateInfo(
-      currentVersion: currentVersion,
-      latestVersion: normalizeVersionLabel(tagName),
-      tagName: tagName,
-      releaseNotes: releaseNotes,
-      downloadUrl: downloadUrl,
-      releasePageUrl: releasePageUrl,
-      publishedAt: publishedAt,
-    );
+    return _parseGithubReleaseApiJson(decoded, currentVersion);
   } catch (_) {
     // Offline / Airplane mode / timeout -> silently ignore so POS stays unaffected
     return null;

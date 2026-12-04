@@ -7,11 +7,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-main
   cancel-in-progress: false
+
+env:
+  RELEASE_REPO: harismuda/seporsi-pos-releases
 
 jobs:
   verify:
@@ -42,7 +45,17 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository (full history for release tags & changelog)
+      - name: Verify RELEASES_PUSH_TOKEN secret is configured
+        shell: bash
+        env:
+          RELEASES_TOKEN: ${{ secrets.RELEASES_PUSH_TOKEN }}
+        run: |
+          if [ -z "$RELEASES_TOKEN" ]; then
+            echo "::error::Secret RELEASES_PUSH_TOKEN belum diset! Buat Fine-Grained PAT (Contents: Read & Write khusus repo harismuda/seporsi-pos-releases) lalu tambahkan di Settings -> Secrets and variables -> Actions pada repo ini."
+            exit 1
+          fi
+
+      - name: Checkout private source repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -65,13 +78,18 @@ jobs:
         shell: bash
         run: |
           PUBSPEC_VER=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)
-          LATEST_TAG=$(git tag --list 'v*.*.*' --sort=-v:refname | head -n 1 || true)
+
+          # Read existing release tags from the public distribution repository
+          LATEST_TAG=$(git ls-remote --tags "https://github.com/${RELEASE_REPO}.git" 'refs/tags/v*.*.*' \
+            | awk '{print $2}' \
+            | sed 's|refs/tags/||; s|\^{}$||' \
+            | sort -V \
+            | tail -n 1 || true)
 
           if [ -z "$LATEST_TAG" ]; then
             NEXT_VER="$PUBSPEC_VER"
           else
             LATEST_VER="${LATEST_TAG#v}"
-            # Pick the higher of pubspec.yaml version or auto-bumped patch from latest tag
             if [ "$(printf '%s\n' "$LATEST_VER" "$PUBSPEC_VER" | sort -V | tail -n 1)" = "$PUBSPEC_VER" ] && [ "$PUBSPEC_VER" != "$LATEST_VER" ]; then
               NEXT_VER="$PUBSPEC_VER"
             else
@@ -87,9 +105,8 @@ jobs:
           echo "version=${NEXT_VER}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG_NAME}" >> "$GITHUB_OUTPUT"
           echo "build_number=${BUILD_NUM}" >> "$GITHUB_OUTPUT"
-          echo "prev_tag=${LATEST_TAG}" >> "$GITHUB_OUTPUT"
 
-          echo "Releasing ${TAG_NAME} (build ${BUILD_NUM})"
+          echo "Releasing ${TAG_NAME} (build ${BUILD_NUM}) to ${RELEASE_REPO}"
 
       - name: Install dependencies
         run: flutter pub get
@@ -100,38 +117,83 @@ jobs:
             --build-name="${{ steps.version.outputs.version }}" \
             --build-number="${{ steps.version.outputs.build_number }}"
 
-      - name: Prepare release artifact & changelog
+      - name: Prepare APK, changelog, and version.json manifest
         id: notes
         shell: bash
+        env:
+          REL_VERSION: ${{ steps.version.outputs.version }}
+          REL_TAG: ${{ steps.version.outputs.tag }}
         run: |
-          APK_NAME="seporsi-mini-pos-v${{ steps.version.outputs.version }}.apk"
+          APK_NAME="seporsi-mini-pos-${REL_TAG}.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "${APK_NAME}"
           echo "apk_path=${APK_NAME}" >> "$GITHUB_OUTPUT"
 
-          PREV_TAG="${{ steps.version.outputs.prev_tag }}"
+          COMMITS=$(git log -n 8 --pretty=format:"- %s (%h)" --no-merges)
+
           {
-            echo "## Kafe Seporsi Mini POS & CMS — ${{ steps.version.outputs.tag }}"
+            echo "## Kafe Seporsi Mini POS & CMS — ${REL_TAG}"
             echo ""
-            echo "### Perubahan pada rilis ini:"
-            if [ -n "$PREV_TAG" ]; then
-              git log "${PREV_TAG}..HEAD" --pretty=format:"- %s (%h)" --no-merges
-            else
-              git log -n 10 --pretty=format:"- %s (%h)" --no-merges
-            fi
-            echo ""
+            echo "### Perubahan terbaru:"
+            echo "${COMMITS}"
             echo ""
             echo "### Cara Update:"
             echo "1. Unduh file \`${APK_NAME}\` dari notifikasi pembaruan di aplikasi atau dari halaman Release ini."
             echo "2. Instal APK pada tablet Android (data database SQLite lokal tetap aman)."
           } > release_notes.md
 
-      - name: Create GitHub Release & Upload APK
+          PUBLISHED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          export APK_NAME COMMITS PUBLISHED_AT
+
+          python3 - <<'EOF'
+          import json, os
+
+          repo = os.environ["RELEASE_REPO"]
+          ver = os.environ["REL_VERSION"]
+          tag = os.environ["REL_TAG"]
+          apk = os.environ["APK_NAME"]
+          commits = os.environ["COMMITS"]
+          published_at = os.environ["PUBLISHED_AT"]
+
+          manifest = {
+              "version": ver,
+              "tag": tag,
+              "apk_name": apk,
+              "apk_url": f"https://github.com/{repo}/releases/download/{tag}/{apk}",
+              "release_url": f"https://github.com/{repo}/releases/tag/{tag}",
+              "notes": commits,
+              "published_at": published_at,
+          }
+          with open("version.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, ensure_ascii=False, indent=2)
+          EOF
+
+      - name: Ensure distribution repository is initialized
+        shell: bash
+        env:
+          RELEASES_TOKEN: ${{ secrets.RELEASES_PUSH_TOKEN }}
+        run: |
+          if [ -z "$(git ls-remote --heads "https://x-access-token:${RELEASES_TOKEN}@github.com/${RELEASE_REPO}.git")" ]; then
+            TMP_DIR=$(mktemp -d)
+            cd "$TMP_DIR"
+            git init -b main
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            printf "# Kafe Seporsi — Mini POS & CMS Releases\n\nPublic distribution channel for Kafe Seporsi POS APK releases.\n" > README.md
+            git add README.md
+            git commit -m "chore: initialize releases distribution repository"
+            git push "https://x-access-token:${RELEASES_TOKEN}@github.com/${RELEASE_REPO}.git" main
+          fi
+
+      - name: Publish Release to public distribution repository
         uses: softprops/action-gh-release@v2
         with:
+          repository: ${{ env.RELEASE_REPO }}
+          token: ${{ secrets.RELEASES_PUSH_TOKEN }}
+          target_commitish: main
           tag_name: ${{ steps.version.outputs.tag }}
           name: "Kafe Seporsi POS ${{ steps.version.outputs.tag }}"
           body_path: release_notes.md
-          files: ${{ steps.notes.outputs.apk_path }}
           make_latest: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          files: |
+            ${{ steps.notes.outputs.apk_path }}
+            version.json
