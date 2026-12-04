@@ -186,6 +186,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 item'), findsOneWidget);
 
+    // Verify 6-item pagination (7 seeded items -> page 1 shows 1–6, page 2 shows 7–7)
+    expect(find.text('Menampilkan 1–6 dari 7 item'), findsOneWidget);
+    expect(find.text('Matcha Latte'), findsNothing);
+    await tester.tap(find.text('Berikutnya'));
+    await tester.pumpAndSettle();
+    expect(find.text('Menampilkan 7–7 dari 7 item'), findsOneWidget);
+    expect(find.text('Matcha Latte'), findsOneWidget);
+
     // Navigate to CMS Admin and verify menu page & compact CTA button
     await tester.tap(find.text('CMS Admin'));
     await tester.pumpAndSettle();

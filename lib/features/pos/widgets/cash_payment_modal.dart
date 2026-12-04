@@ -176,6 +176,10 @@ class _CashPaymentModalState extends ConsumerState<CashPaymentModal> {
               onTap: () => _setAmount(widget.totalAmount),
             ),
             _QuickCashChip(
+              label: 'Rp 10.000',
+              onTap: () => _setAmount(10000),
+            ),
+            _QuickCashChip(
               label: 'Rp 20.000',
               onTap: () => _setAmount(20000),
             ),

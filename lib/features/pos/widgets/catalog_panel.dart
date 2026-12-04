@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -9,6 +11,8 @@ import '../../../data/repositories/catalog_repository.dart';
 import '../pos_controller.dart';
 import 'product_card.dart';
 
+const int kCatalogPageSize = 6;
+
 class CatalogPanel extends ConsumerStatefulWidget {
   const CatalogPanel({super.key});
 
@@ -18,6 +22,7 @@ class CatalogPanel extends ConsumerStatefulWidget {
 
 class _CatalogPanelState extends ConsumerState<CatalogPanel> {
   final TextEditingController _searchController = TextEditingController();
+  int _currentPage = 0;
 
   @override
   void dispose() {
@@ -35,6 +40,11 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
           duration: const Duration(seconds: 2),
         ),
       );
+  }
+
+  void _goToPage(int page) {
+    if (_currentPage == page) return;
+    setState(() => _currentPage = page);
   }
 
   @override
@@ -77,6 +87,12 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
           }).toList();
 
     final totalMatches = filteredBundles.length + filteredProducts.length;
+    final totalPages =
+        totalMatches == 0 ? 1 : (totalMatches / kCatalogPageSize).ceil();
+    final safePage = _currentPage.clamp(0, totalPages - 1);
+    final startIdx = safePage * kCatalogPageSize;
+    final endIdx = math.min(startIdx + kCatalogPageSize, totalMatches);
+    final pageItemCount = math.max(0, endIdx - startIdx);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -109,7 +125,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
 
         // Search & Category filter header
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -117,6 +133,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
               TextField(
                 controller: _searchController,
                 onChanged: (value) {
+                  setState(() => _currentPage = 0);
                   ref.read(posControllerProvider.notifier).setSearchQuery(value);
                 },
                 decoration: InputDecoration(
@@ -142,6 +159,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                           ),
                           onPressed: () {
                             _searchController.clear();
+                            setState(() => _currentPage = 0);
                             ref
                                 .read(posControllerProvider.notifier)
                                 .setSearchQuery('');
@@ -151,7 +169,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                   fillColor: AppColors.surface,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
 
               // Filter Pills: Semua | Categories... | Bundling
               SizedBox(
@@ -162,18 +180,24 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                     _CategoryPill(
                       label: 'Semua',
                       selected: selectedCat == null,
-                      onTap: () => ref
-                          .read(posControllerProvider.notifier)
-                          .selectCategory(null),
+                      onTap: () {
+                        setState(() => _currentPage = 0);
+                        ref
+                            .read(posControllerProvider.notifier)
+                            .selectCategory(null);
+                      },
                     ),
                     const SizedBox(width: 8),
                     for (final cat in categories) ...[
                       _CategoryPill(
                         label: cat.name,
                         selected: selectedCat == cat.id,
-                        onTap: () => ref
-                            .read(posControllerProvider.notifier)
-                            .selectCategory(cat.id),
+                        onTap: () {
+                          setState(() => _currentPage = 0);
+                          ref
+                              .read(posControllerProvider.notifier)
+                              .selectCategory(cat.id);
+                        },
                       ),
                       const SizedBox(width: 8),
                     ],
@@ -182,9 +206,12 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                       icon: FontAwesomeIcons.layerGroup,
                       selected: selectedCat == kCategoryFilterBundling,
                       isAccent: true,
-                      onTap: () => ref
-                          .read(posControllerProvider.notifier)
-                          .selectCategory(kCategoryFilterBundling),
+                      onTap: () {
+                        setState(() => _currentPage = 0);
+                        ref
+                            .read(posControllerProvider.notifier)
+                            .selectCategory(kCategoryFilterBundling);
+                      },
                     ),
                   ],
                 ),
@@ -193,7 +220,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
           ),
         ),
 
-        // Catalog Grid
+        // Catalog Grid (6 items per page = 3x2)
         Expanded(
           child: productsAsync.isLoading && products.isEmpty
               ? const Center(child: CircularProgressIndicator())
@@ -227,13 +254,13 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                     )
                   : LayoutBuilder(
                       builder: (context, constraints) {
-                        final cols = constraints.maxWidth >= 720
+                        final cols = constraints.maxWidth >= 680
                             ? 3
                             : constraints.maxWidth >= 460
                                 ? 2
                                 : 1;
                         return GridView.builder(
-                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                           gridDelegate:
                               SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: cols,
@@ -241,10 +268,11 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                             mainAxisSpacing: 12,
                             mainAxisExtent: 196,
                           ),
-                          itemCount: totalMatches,
-                          itemBuilder: (context, index) {
-                            if (index < filteredBundles.length) {
-                              final b = filteredBundles[index];
+                          itemCount: pageItemCount,
+                          itemBuilder: (context, pageIndex) {
+                            final globalIndex = startIdx + pageIndex;
+                            if (globalIndex < filteredBundles.length) {
+                              final b = filteredBundles[globalIndex];
                               return ProductCard(
                                 name: b.bundle.name,
                                 subtitle: b.componentSummary,
@@ -266,8 +294,8 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                               );
                             }
 
-                            final p =
-                                filteredProducts[index - filteredBundles.length];
+                            final p = filteredProducts[
+                                globalIndex - filteredBundles.length];
                             return ProductCard(
                               name: p.product.name,
                               subtitle: p.product.description,
@@ -289,7 +317,173 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                       },
                     ),
         ),
+
+        // Pagination Bar (6 items per page)
+        if (totalPages > 1)
+          _CatalogPaginationBar(
+            currentPage: safePage,
+            totalPages: totalPages,
+            startItem: startIdx + 1,
+            endItem: endIdx,
+            totalItems: totalMatches,
+            onPageSelected: _goToPage,
+          ),
       ],
+    );
+  }
+}
+
+class _CatalogPaginationBar extends StatelessWidget {
+  const _CatalogPaginationBar({
+    required this.currentPage,
+    required this.totalPages,
+    required this.startItem,
+    required this.endItem,
+    required this.totalItems,
+    required this.onPageSelected,
+  });
+
+  final int currentPage;
+  final int totalPages;
+  final int startItem;
+  final int endItem;
+  final int totalItems;
+  final ValueChanged<int> onPageSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasPrev = currentPage > 0;
+    final hasNext = currentPage < totalPages - 1;
+
+    // Show compact sliding window of at most 5 page numbers
+    final int windowStart = math.max(
+      0,
+      math.min(currentPage - 2, totalPages - 5),
+    );
+    final int windowEnd = math.min(totalPages, windowStart + 5);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(
+          top: BorderSide(color: AppColors.border, width: 1),
+        ),
+      ),
+      child: Row(
+        children: [
+          Text(
+            'Menampilkan $startItem–$endItem dari $totalItems item',
+            style: AppTextStyles.numericCaption,
+          ),
+          const Spacer(),
+          _PaginationButton(
+            label: 'Sebelumnya',
+            enabled: hasPrev,
+            onTap: hasPrev ? () => onPageSelected(currentPage - 1) : null,
+          ),
+          const SizedBox(width: 6),
+          for (var p = windowStart; p < windowEnd; p++) ...[
+            _PageNumberChip(
+              number: p + 1,
+              selected: p == currentPage,
+              onTap: () => onPageSelected(p),
+            ),
+            const SizedBox(width: 4),
+          ],
+          const SizedBox(width: 2),
+          _PaginationButton(
+            label: 'Berikutnya',
+            enabled: hasNext,
+            onTap: hasNext ? () => onPageSelected(currentPage + 1) : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PaginationButton extends StatelessWidget {
+  const _PaginationButton({
+    required this.label,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool enabled;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: enabled ? AppColors.surface : AppColors.surfaceSubtle,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 38),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: enabled ? AppColors.borderStrong : AppColors.border,
+            ),
+          ),
+          child: Text(
+            label,
+            style: AppTextStyles.captionMedium.copyWith(
+              color: enabled ? AppColors.textPrimary : AppColors.textMuted,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PageNumberChip extends StatelessWidget {
+  const _PageNumberChip({
+    required this.number,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final int number;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.brandPrimary : AppColors.surface,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: selected ? AppColors.brandPrimary : AppColors.border,
+            ),
+          ),
+          child: Text(
+            '$number',
+            style: AppTextStyles.captionMedium.copyWith(
+              color: selected ? Colors.white : AppColors.textPrimary,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              fontFeatures: AppTextStyles.tabular,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
