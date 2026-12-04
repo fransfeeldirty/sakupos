@@ -45,13 +45,21 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     steps:
-      - name: Verify RELEASES_PUSH_TOKEN secret is configured
+      - name: Verify required release secrets are configured
         shell: bash
         env:
           RELEASES_TOKEN: ${{ secrets.RELEASES_PUSH_TOKEN }}
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KS_KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -z "$RELEASES_TOKEN" ]; then
             echo "::error::Secret RELEASES_PUSH_TOKEN belum diset! Buat Fine-Grained PAT (Contents: Read & Write khusus repo harismuda/seporsi-pos-releases) lalu tambahkan di Settings -> Secrets and variables -> Actions pada repo ini."
+            exit 1
+          fi
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$KS_ALIAS" ] || [ -z "$KS_KEY_PASS" ]; then
+            echo "::error::Secret signing Android belum lengkap! Tambahkan ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, dan ANDROID_KEY_PASSWORD di Settings -> Secrets and variables -> Actions agar update APK bisa menimpa versi lama tanpa uninstall."
             exit 1
           fi
 
@@ -110,6 +118,22 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Configure persistent Android release keystore
+        shell: bash
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KS_KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KS_B64" | base64 --decode > android/app/upload-keystore.jks
+          {
+            echo "storePassword=${KS_PASS}"
+            echo "keyPassword=${KS_KEY_PASS}"
+            echo "keyAlias=${KS_ALIAS}"
+            echo "storeFile=upload-keystore.jks"
+          } > android/key.properties
 
       - name: Build Android Release APK
         run: |
