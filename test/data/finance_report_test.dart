@@ -7,6 +7,8 @@ import 'package:seporsi_mini_pos/data/repositories/catalog_repository.dart';
 import 'package:seporsi_mini_pos/data/repositories/finance_repository.dart';
 import 'package:seporsi_mini_pos/data/repositories/pos_repository.dart';
 
+import '../test_helpers.dart';
+
 void main() {
   late AppDatabase db;
   late PosRepository posRepo;
@@ -20,7 +22,7 @@ void main() {
     financeRepo = FinanceRepository(db);
     catalogRepo = CatalogRepository(db);
     authRepo = AuthRepository(db);
-    await db.select(db.users).get();
+    await seedTestFixtures(db);
   });
 
   tearDown(() async {

@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:seporsi_mini_pos/data/db/app_database.dart';
 import 'package:seporsi_mini_pos/data/repositories/discount_repository.dart';
 
+import '../test_helpers.dart';
+
 void main() {
   group('DiscountCalculator (FR-POS-06)', () {
     test('uses integer floor division for percent discounts', () {
@@ -92,7 +94,7 @@ void main() {
     setUp(() async {
       db = AppDatabase.forTesting(NativeDatabase.memory());
       repo = DiscountRepository(db);
-      await db.select(db.discounts).get();
+      await seedTestFixtures(db);
     });
 
     tearDown(() async {

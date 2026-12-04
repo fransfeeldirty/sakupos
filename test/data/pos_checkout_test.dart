@@ -6,7 +6,29 @@ import 'package:seporsi_mini_pos/data/repositories/auth_repository.dart';
 import 'package:seporsi_mini_pos/data/repositories/catalog_repository.dart';
 import 'package:seporsi_mini_pos/data/repositories/pos_repository.dart';
 
+import '../test_helpers.dart';
+
 void main() {
+  test('fresh install contains ONLY 1 superadmin user and zero dummy data', () async {
+    final freshDb = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(freshDb.close);
+
+    final users = await freshDb.select(freshDb.users).get();
+    final categories = await freshDb.select(freshDb.categories).get();
+    final products = await freshDb.select(freshDb.products).get();
+    final bundles = await freshDb.select(freshDb.bundles).get();
+    final discounts = await freshDb.select(freshDb.discounts).get();
+
+    expect(users.length, 1);
+    expect(users.single.name, 'Sony Dewantara');
+    expect(users.single.role, 'admin');
+    expect(users.single.isActive, isTrue);
+    expect(categories, isEmpty);
+    expect(products, isEmpty);
+    expect(bundles, isEmpty);
+    expect(discounts, isEmpty);
+  });
+
   late AppDatabase db;
   late PosRepository posRepo;
   late CatalogRepository catalogRepo;
@@ -17,8 +39,7 @@ void main() {
     posRepo = PosRepository(db);
     catalogRepo = CatalogRepository(db);
     authRepo = AuthRepository(db);
-    // Trigger database open & seed
-    await db.select(db.users).get();
+    await seedTestFixtures(db);
   });
 
   tearDown(() async {

@@ -6,6 +6,8 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:seporsi_mini_pos/app.dart';
 import 'package:seporsi_mini_pos/data/db/app_database.dart';
 
+import '../test_helpers.dart';
+
 class _TestDatabaseController extends DatabaseController {
   _TestDatabaseController(this._db);
   final AppDatabase _db;
@@ -43,6 +45,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
 
     final db = AppDatabase.forTesting(NativeDatabase.memory());
+    await seedTestFixtures(db);
 
     await tester.pumpWidget(
       ProviderScope(
@@ -91,6 +94,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
 
     final db = AppDatabase.forTesting(NativeDatabase.memory());
+    await seedTestFixtures(db);
 
     await tester.pumpWidget(
       ProviderScope(
@@ -128,6 +132,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
 
     final db = AppDatabase.forTesting(NativeDatabase.memory());
+    await seedTestFixtures(db);
 
     await tester.pumpWidget(
       ProviderScope(
@@ -153,6 +158,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
 
     final db = AppDatabase.forTesting(NativeDatabase.memory());
+    await seedTestFixtures(db);
 
     await tester.pumpWidget(
       ProviderScope(
