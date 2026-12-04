@@ -1,0 +1,190 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/currency_formatter.dart';
+import '../../core/widgets/touch_button.dart';
+import '../../core/widgets/update_banner.dart';
+import '../../data/db/app_database.dart';
+import 'pos_controller.dart';
+import 'widgets/cart_panel.dart';
+import 'widgets/cash_payment_modal.dart';
+import 'widgets/catalog_panel.dart';
+import 'widgets/pos_top_bar.dart';
+import 'widgets/qris_payment_modal.dart';
+
+class PosScreen extends ConsumerWidget {
+  const PosScreen({super.key});
+
+  Future<void> _openCashModal(
+    BuildContext context,
+    WidgetRef ref, {
+    bool closeSheetAfter = false,
+  }) async {
+    final total = ref.read(posControllerProvider).totalAmount;
+    final tx = await showDialog<Transaction>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => CashPaymentModal(totalAmount: total),
+    );
+    if (tx != null && context.mounted) {
+      if (closeSheetAfter) Navigator.of(context).pop();
+      _showSuccessSnack(context, tx);
+    }
+  }
+
+  Future<void> _openQrisModal(
+    BuildContext context,
+    WidgetRef ref, {
+    bool closeSheetAfter = false,
+  }) async {
+    final total = ref.read(posControllerProvider).totalAmount;
+    final tx = await showDialog<Transaction>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => QrisPaymentModal(totalAmount: total),
+    );
+    if (tx != null && context.mounted) {
+      if (closeSheetAfter) Navigator.of(context).pop();
+      _showSuccessSnack(context, tx);
+    }
+  }
+
+  void _showSuccessSnack(BuildContext context, Transaction tx) {
+    final changeInfo = tx.paymentMethod == 'cash'
+        ? ' • Kembalian ${formatRupiah(tx.changeAmount)}'
+        : ' • QRIS Lunas';
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.success,
+          duration: const Duration(seconds: 4),
+          content: Row(
+            children: [
+              const FaIcon(
+                FontAwesomeIcons.check,
+                size: 15,
+                color: Colors.white,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Transaksi ${tx.invoiceNo} berhasil! Total ${formatRupiah(tx.totalAmount)}$changeInfo',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: Colors.white,
+                    fontFeatures: AppTextStyles.tabular,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+  }
+
+  void _openCartBottomSheet(BuildContext context, WidgetRef ref) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetCtx) {
+        return SizedBox(
+          height: MediaQuery.sizeOf(sheetCtx).height * 0.85,
+          child: CartPanel(
+            isBottomSheet: true,
+            onPayCash: () =>
+                _openCashModal(sheetCtx, ref, closeSheetAfter: true),
+            onPayQris: () =>
+                _openQrisModal(sheetCtx, ref, closeSheetAfter: true),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final width = MediaQuery.sizeOf(context).width;
+    final isLandscapeSplit = width >= 1024;
+    final posState = ref.watch(posControllerProvider);
+
+    return Scaffold(
+      backgroundColor: AppColors.bgCanvas,
+      body: SafeArea(
+        child: Column(
+          children: [
+            const UpdateBanner(),
+            const PosTopBar(),
+            Expanded(
+              child: isLandscapeSplit
+                  ? Row(
+                      children: [
+                        const Expanded(flex: 65, child: CatalogPanel()),
+                        Container(width: 1, color: AppColors.border),
+                        SizedBox(
+                          width: width >= 1200 ? 440 : 380,
+                          child: CartPanel(
+                            onPayCash: () => _openCashModal(context, ref),
+                            onPayQris: () => _openQrisModal(context, ref),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      children: [
+                        const Expanded(child: CatalogPanel()),
+                        // Compact/Portrait bottom summary bar -> opens Slide-over Cart Sheet
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 12,
+                          ),
+                          decoration: const BoxDecoration(
+                            color: AppColors.surface,
+                            border: Border(
+                              top: BorderSide(color: AppColors.border),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      '${posState.totalItemCount} item di keranjang',
+                                      style: AppTextStyles.caption,
+                                    ),
+                                    Text(
+                                      formatRupiah(posState.totalAmount),
+                                      style: AppTextStyles.priceLarge,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              TouchButton(
+                                label: 'Lihat Keranjang',
+                                icon: FontAwesomeIcons.receipt,
+                                variant: TouchButtonVariant.primary,
+                                onPressed: () =>
+                                    _openCartBottomSheet(context, ref),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

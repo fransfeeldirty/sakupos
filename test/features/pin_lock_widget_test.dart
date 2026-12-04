@@ -1,0 +1,172 @@
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:seporsi_mini_pos/app.dart';
+import 'package:seporsi_mini_pos/data/db/app_database.dart';
+
+class _TestDatabaseController extends DatabaseController {
+  _TestDatabaseController(this._db);
+  final AppDatabase _db;
+
+  @override
+  AppDatabase build() => _db;
+}
+
+void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('id_ID', null);
+  });
+
+  Future<void> enterPin(WidgetTester tester, String pin) async {
+    for (final ch in pin.split('')) {
+      await tester.tap(find.text(ch).last);
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+  }
+
+  /// Unmounts widget tree and flushes Drift's StreamQueryStore `Duration.zero`
+  /// cleanup timer cleanly before closing the in-memory database.
+  Future<void> teardownApp(WidgetTester tester, AppDatabase db) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 50));
+    await db.close();
+  }
+
+  testWidgets('Admin login opens POS with CMS button; Staff hides CMS button', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWith(() => _TestDatabaseController(db)),
+        ],
+        child: const SeporsiApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 1. Starts at PIN Lock Screen
+    expect(find.text('Masukkan 6 Digit PIN'), findsOneWidget);
+
+    // 2. Wrong PIN displays exact PRD error message
+    await enterPin(tester, '999999');
+    expect(
+      find.text('PIN salah. Periksa kembali 6 digit PIN Anda.'),
+      findsOneWidget,
+    );
+
+    // 3. Valid Staff PIN (Budi: 654321) opens POS WITHOUT CMS button
+    await enterPin(tester, '654321');
+    expect(find.text('Budi'), findsOneWidget);
+    expect(find.text('CMS Admin'), findsNothing);
+    expect(find.text('Choco Muffin'), findsOneWidget);
+
+    // 4. Switch user back to Lock Screen
+    await tester.tap(find.text('Ganti User'));
+    await tester.pumpAndSettle();
+    expect(find.text('Masukkan 6 Digit PIN'), findsOneWidget);
+
+    // 5. Valid Admin PIN (Sony Dewantara: 123456) opens POS WITH CMS button
+    await enterPin(tester, '123456');
+    expect(find.text('Sony Dewantara'), findsOneWidget);
+    expect(find.text('CMS Admin'), findsOneWidget);
+
+    await teardownApp(tester, db);
+  });
+
+  testWidgets('5 consecutive wrong PIN attempts locks numpad for 30s (FR-AUTH-02)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWith(() => _TestDatabaseController(db)),
+        ],
+        child: const SeporsiApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (var i = 0; i < 5; i++) {
+      for (final ch in '000000'.split('')) {
+        await tester.tap(find.text(ch).last);
+        await tester.pump();
+      }
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(
+      find.textContaining('Numpad dikunci sementara. Coba lagi dalam'),
+      findsOneWidget,
+    );
+
+    // Advance 31 seconds so cooldown timer finishes cleanly
+    await tester.pump(const Duration(seconds: 31));
+    await teardownApp(tester, db);
+  });
+
+  testWidgets('POS Dual Pricing toggle & responsive portrait 768x1024 layout render cleanly', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(768, 1024);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWith(() => _TestDatabaseController(db)),
+        ],
+        child: const SeporsiApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Login as Admin (123456)
+    await enterPin(tester, '123456');
+
+    // Portrait mode shows compact bottom bar ("Lihat Keranjang")
+    expect(find.text('Lihat Keranjang'), findsOneWidget);
+
+    // Toggle to Online mode -> displays online banner & Online prices
+    await tester.tap(find.text('Online'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Mode Online aktif — menampilkan tarif harga Online'),
+      findsOneWidget,
+    );
+
+    // Tap Choco Muffin to add to cart (Online price Rp 15.000)
+    await tester.tap(find.text('Choco Muffin'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 item di keranjang'), findsOneWidget);
+
+    // Navigate to CMS Admin and verify menu page renders cleanly in portrait
+    await tester.tap(find.text('CMS'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kategori & Menu'), findsAtLeastNWidgets(1));
+
+    // Verify CMS header CTA button is compact (not stretched full width inside Wrap)
+    final addMenuBtnSize = tester.getSize(find.text('Tambah Menu'));
+    expect(addMenuBtnSize.width, lessThan(200));
+
+    await teardownApp(tester, db);
+  });
+}

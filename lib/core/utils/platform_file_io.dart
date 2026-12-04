@@ -1,0 +1,162 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/widgets.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+const bool kSupportsNativeSqliteBackup = true;
+
+Future<String> getNativeDatabasePath(String fileName) async {
+  final dir = await getApplicationDocumentsDirectory();
+  return p.join(dir.path, fileName);
+}
+
+Future<String> saveQrisBytesLocally({
+  required Uint8List bytes,
+  required String fileName,
+  String? previousValue,
+}) async {
+  final appDir = await getApplicationDocumentsDirectory();
+  final mediaDir = Directory(p.join(appDir.path, 'qris'));
+  if (!await mediaDir.exists()) {
+    await mediaDir.create(recursive: true);
+  }
+  final ext = p.extension(fileName).toLowerCase();
+  final safeExt =
+      (ext == '.png' || ext == '.jpg' || ext == '.jpeg' || ext == '.webp')
+          ? ext
+          : '.png';
+  final ts = DateTime.now().millisecondsSinceEpoch;
+  final destPath = p.join(mediaDir.path, 'merchant_qris_$ts$safeExt');
+  await File(destPath).writeAsBytes(bytes, flush: true);
+
+  if (previousValue != null &&
+      previousValue.isNotEmpty &&
+      !previousValue.startsWith('data:') &&
+      previousValue != destPath) {
+    final prev = File(previousValue);
+    if (await prev.exists()) {
+      try {
+        await prev.delete();
+      } catch (_) {}
+    }
+  }
+  return destPath;
+}
+
+Future<void> deleteSavedQrisLocally(String savedValue) async {
+  if (savedValue.isEmpty || savedValue.startsWith('data:')) return;
+  final file = File(savedValue);
+  if (await file.exists()) {
+    try {
+      await file.delete();
+    } catch (_) {}
+  }
+}
+
+bool hasValidQrisImage(String savedValue) {
+  if (savedValue.isEmpty) return false;
+  if (savedValue.startsWith('data:image/')) return true;
+  return File(savedValue).existsSync();
+}
+
+Widget buildQrisImageWidget(
+  String savedValue, {
+  required double width,
+  required double height,
+}) {
+  if (savedValue.startsWith('data:image/')) {
+    final comma = savedValue.indexOf(',');
+    if (comma > 0) {
+      final bytes = base64Decode(savedValue.substring(comma + 1));
+      return Image.memory(bytes, width: width, height: height, fit: BoxFit.contain);
+    }
+  }
+  if (savedValue.isNotEmpty && File(savedValue).existsSync()) {
+    return Image.file(
+      File(savedValue),
+      width: width,
+      height: height,
+      fit: BoxFit.contain,
+    );
+  }
+  return Image.asset(
+    'assets/images/qris_placeholder.png',
+    width: width,
+    height: height,
+    fit: BoxFit.contain,
+  );
+}
+
+Future<String> saveAndShareCsv({
+  required String fileName,
+  required String csvContent,
+  required String subject,
+}) async {
+  final appDir = await getApplicationDocumentsDirectory();
+  final exportDir = Directory(p.join(appDir.path, 'exports'));
+  if (!await exportDir.exists()) {
+    await exportDir.create(recursive: true);
+  }
+  final file = File(p.join(exportDir.path, fileName));
+  await file.writeAsString(csvContent, encoding: utf8);
+  try {
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path)],
+        subject: subject,
+      ),
+    );
+  } catch (_) {}
+  return file.path;
+}
+
+Future<String> prepareBackupFilePath(String fileName) async {
+  final appDir = await getApplicationDocumentsDirectory();
+  final backupDir = Directory(p.join(appDir.path, 'backups'));
+  if (!await backupDir.exists()) {
+    await backupDir.create(recursive: true);
+  }
+  final path = p.join(backupDir.path, fileName);
+  final existing = File(path);
+  if (await existing.exists()) {
+    await existing.delete();
+  }
+  return path;
+}
+
+Future<bool> fileExistsAtPath(String path) => File(path).exists();
+
+Future<void> shareBackupFile(String path, String subject) async {
+  try {
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(path)],
+        subject: subject,
+      ),
+    );
+  } catch (_) {}
+}
+
+Future<Uint8List> readFileBytesFromPath(String path) =>
+    File(path).readAsBytes();
+
+Future<void> replaceNativeSqliteFile({
+  required String targetPath,
+  required Uint8List restoredBytes,
+}) async {
+  for (final suffix in ['-wal', '-shm']) {
+    final sidecar = File('$targetPath$suffix');
+    if (await sidecar.exists()) {
+      await sidecar.delete();
+    }
+  }
+  final target = File(targetPath);
+  if (!await target.parent.exists()) {
+    await target.parent.create(recursive: true);
+  }
+  await target.writeAsBytes(restoredBytes, flush: true);
+}
