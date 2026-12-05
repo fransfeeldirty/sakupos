@@ -132,5 +132,31 @@ void main() {
     expect(report.dineInCount, 1);
     expect(report.onlineAmount, 26000);
     expect(report.onlineCount, 1);
+    expect(report.voidedCount, 0);
+
+    // Void the QRIS Online transaction (26000) -> must be excluded from income & breakdowns
+    final qrisTx = report.transactions
+        .firstWhere((t) => t.paymentMethod == 'qris');
+    await posRepo.voidTransaction(
+      transactionId: qrisTx.id,
+      voidedByUserId: admin.id,
+      voidedByName: admin.name,
+      reason: 'Pelanggan batal',
+      restoreStock: true,
+    );
+
+    final reportAfterVoid = await financeRepo.getReport(
+      startDate: DateTime(2026, 12, 4),
+      endDate: DateTime(2026, 12, 4),
+    );
+    expect(reportAfterVoid.transactionCount, 1);
+    expect(reportAfterVoid.voidedCount, 1);
+    expect(reportAfterVoid.voidedAmount, 26000);
+    expect(reportAfterVoid.totalIncome, 32400);
+    expect(reportAfterVoid.netProfit, 12400); // 32400 - 20000
+    expect(reportAfterVoid.qrisAmount, 0);
+    expect(reportAfterVoid.onlineAmount, 0);
+    // Ledger still retains both transactions for audit trail
+    expect(reportAfterVoid.transactions.length, 2);
   });
 }

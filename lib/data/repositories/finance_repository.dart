@@ -41,6 +41,8 @@ class FinancialReportData {
     required this.totalExpenses,
     required this.netProfit,
     required this.transactionCount,
+    this.voidedCount = 0,
+    this.voidedAmount = 0,
     required this.cashAmount,
     required this.qrisAmount,
     required this.cashCount,
@@ -57,6 +59,8 @@ class FinancialReportData {
   final int totalExpenses;
   final int netProfit;
   final int transactionCount;
+  final int voidedCount;
+  final int voidedAmount;
 
   final int cashAmount;
   final int qrisAmount;
@@ -196,6 +200,9 @@ class FinanceRepository {
     List<Expense> expenses,
   ) {
     var totalIncome = 0;
+    var completedCount = 0;
+    var voidedCount = 0;
+    var voidedAmount = 0;
     var cashAmount = 0;
     var qrisAmount = 0;
     var cashCount = 0;
@@ -206,6 +213,13 @@ class FinanceRepository {
     var onlineCount = 0;
 
     for (final tx in txs) {
+      if (tx.status == 'voided') {
+        voidedCount++;
+        voidedAmount += tx.totalAmount;
+        continue;
+      }
+
+      completedCount++;
       totalIncome += tx.totalAmount;
       if (tx.paymentMethod == 'cash') {
         cashAmount += tx.totalAmount;
@@ -230,7 +244,9 @@ class FinanceRepository {
       totalIncome: totalIncome,
       totalExpenses: totalExpenses,
       netProfit: totalIncome - totalExpenses,
-      transactionCount: txs.length,
+      transactionCount: completedCount,
+      voidedCount: voidedCount,
+      voidedAmount: voidedAmount,
       cashAmount: cashAmount,
       qrisAmount: qrisAmount,
       cashCount: cashCount,

@@ -37,7 +37,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -51,6 +51,13 @@ class AppDatabase extends _$AppDatabase {
                     (u) => u.name.equals('Rina') & u.role.equals('admin'),
                   ))
                 .write(const UsersCompanion(name: Value('Sony Dewantara')));
+          }
+          if (from < 3) {
+            await m.addColumn(transactions, transactions.status);
+            await m.addColumn(transactions, transactions.voidedAt);
+            await m.addColumn(transactions, transactions.voidedByUserId);
+            await m.addColumn(transactions, transactions.voidedByName);
+            await m.addColumn(transactions, transactions.voidReason);
           }
         },
         beforeOpen: (details) async {

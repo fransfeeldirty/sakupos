@@ -2571,6 +2571,64 @@ class $TransactionsTable extends Transactions
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('completed'),
+  );
+  static const VerificationMeta _voidedAtMeta = const VerificationMeta(
+    'voidedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> voidedAt = GeneratedColumn<DateTime>(
+    'voided_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _voidedByUserIdMeta = const VerificationMeta(
+    'voidedByUserId',
+  );
+  @override
+  late final GeneratedColumn<int> voidedByUserId = GeneratedColumn<int>(
+    'voided_by_user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES users (id)',
+    ),
+  );
+  static const VerificationMeta _voidedByNameMeta = const VerificationMeta(
+    'voidedByName',
+  );
+  @override
+  late final GeneratedColumn<String> voidedByName = GeneratedColumn<String>(
+    'voided_by_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _voidReasonMeta = const VerificationMeta(
+    'voidReason',
+  );
+  @override
+  late final GeneratedColumn<String> voidReason = GeneratedColumn<String>(
+    'void_reason',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2599,6 +2657,11 @@ class $TransactionsTable extends Transactions
     totalAmount,
     cashReceived,
     changeAmount,
+    status,
+    voidedAt,
+    voidedByUserId,
+    voidedByName,
+    voidReason,
     createdAt,
   ];
   @override
@@ -2732,6 +2795,42 @@ class $TransactionsTable extends Transactions
         ),
       );
     }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('voided_at')) {
+      context.handle(
+        _voidedAtMeta,
+        voidedAt.isAcceptableOrUnknown(data['voided_at']!, _voidedAtMeta),
+      );
+    }
+    if (data.containsKey('voided_by_user_id')) {
+      context.handle(
+        _voidedByUserIdMeta,
+        voidedByUserId.isAcceptableOrUnknown(
+          data['voided_by_user_id']!,
+          _voidedByUserIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('voided_by_name')) {
+      context.handle(
+        _voidedByNameMeta,
+        voidedByName.isAcceptableOrUnknown(
+          data['voided_by_name']!,
+          _voidedByNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('void_reason')) {
+      context.handle(
+        _voidReasonMeta,
+        voidReason.isAcceptableOrUnknown(data['void_reason']!, _voidReasonMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2803,6 +2902,26 @@ class $TransactionsTable extends Transactions
         DriftSqlType.int,
         data['${effectivePrefix}change_amount'],
       )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      voidedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}voided_at'],
+      ),
+      voidedByUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}voided_by_user_id'],
+      ),
+      voidedByName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}voided_by_name'],
+      ),
+      voidReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}void_reason'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2831,6 +2950,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
   final int totalAmount;
   final int cashReceived;
   final int changeAmount;
+  final String status;
+  final DateTime? voidedAt;
+  final int? voidedByUserId;
+  final String? voidedByName;
+  final String voidReason;
   final DateTime createdAt;
   const Transaction({
     required this.id,
@@ -2847,6 +2971,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     required this.totalAmount,
     required this.cashReceived,
     required this.changeAmount,
+    required this.status,
+    this.voidedAt,
+    this.voidedByUserId,
+    this.voidedByName,
+    required this.voidReason,
     required this.createdAt,
   });
   @override
@@ -2868,6 +2997,17 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     map['total_amount'] = Variable<int>(totalAmount);
     map['cash_received'] = Variable<int>(cashReceived);
     map['change_amount'] = Variable<int>(changeAmount);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || voidedAt != null) {
+      map['voided_at'] = Variable<DateTime>(voidedAt);
+    }
+    if (!nullToAbsent || voidedByUserId != null) {
+      map['voided_by_user_id'] = Variable<int>(voidedByUserId);
+    }
+    if (!nullToAbsent || voidedByName != null) {
+      map['voided_by_name'] = Variable<String>(voidedByName);
+    }
+    map['void_reason'] = Variable<String>(voidReason);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -2890,6 +3030,17 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       totalAmount: Value(totalAmount),
       cashReceived: Value(cashReceived),
       changeAmount: Value(changeAmount),
+      status: Value(status),
+      voidedAt: voidedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(voidedAt),
+      voidedByUserId: voidedByUserId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(voidedByUserId),
+      voidedByName: voidedByName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(voidedByName),
+      voidReason: Value(voidReason),
       createdAt: Value(createdAt),
     );
   }
@@ -2914,6 +3065,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       totalAmount: serializer.fromJson<int>(json['totalAmount']),
       cashReceived: serializer.fromJson<int>(json['cashReceived']),
       changeAmount: serializer.fromJson<int>(json['changeAmount']),
+      status: serializer.fromJson<String>(json['status']),
+      voidedAt: serializer.fromJson<DateTime?>(json['voidedAt']),
+      voidedByUserId: serializer.fromJson<int?>(json['voidedByUserId']),
+      voidedByName: serializer.fromJson<String?>(json['voidedByName']),
+      voidReason: serializer.fromJson<String>(json['voidReason']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -2935,6 +3091,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       'totalAmount': serializer.toJson<int>(totalAmount),
       'cashReceived': serializer.toJson<int>(cashReceived),
       'changeAmount': serializer.toJson<int>(changeAmount),
+      'status': serializer.toJson<String>(status),
+      'voidedAt': serializer.toJson<DateTime?>(voidedAt),
+      'voidedByUserId': serializer.toJson<int?>(voidedByUserId),
+      'voidedByName': serializer.toJson<String?>(voidedByName),
+      'voidReason': serializer.toJson<String>(voidReason),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -2954,6 +3115,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     int? totalAmount,
     int? cashReceived,
     int? changeAmount,
+    String? status,
+    Value<DateTime?> voidedAt = const Value.absent(),
+    Value<int?> voidedByUserId = const Value.absent(),
+    Value<String?> voidedByName = const Value.absent(),
+    String? voidReason,
     DateTime? createdAt,
   }) => Transaction(
     id: id ?? this.id,
@@ -2970,6 +3136,13 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     totalAmount: totalAmount ?? this.totalAmount,
     cashReceived: cashReceived ?? this.cashReceived,
     changeAmount: changeAmount ?? this.changeAmount,
+    status: status ?? this.status,
+    voidedAt: voidedAt.present ? voidedAt.value : this.voidedAt,
+    voidedByUserId: voidedByUserId.present
+        ? voidedByUserId.value
+        : this.voidedByUserId,
+    voidedByName: voidedByName.present ? voidedByName.value : this.voidedByName,
+    voidReason: voidReason ?? this.voidReason,
     createdAt: createdAt ?? this.createdAt,
   );
   Transaction copyWithCompanion(TransactionsCompanion data) {
@@ -3006,6 +3179,17 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       changeAmount: data.changeAmount.present
           ? data.changeAmount.value
           : this.changeAmount,
+      status: data.status.present ? data.status.value : this.status,
+      voidedAt: data.voidedAt.present ? data.voidedAt.value : this.voidedAt,
+      voidedByUserId: data.voidedByUserId.present
+          ? data.voidedByUserId.value
+          : this.voidedByUserId,
+      voidedByName: data.voidedByName.present
+          ? data.voidedByName.value
+          : this.voidedByName,
+      voidReason: data.voidReason.present
+          ? data.voidReason.value
+          : this.voidReason,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -3027,6 +3211,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           ..write('totalAmount: $totalAmount, ')
           ..write('cashReceived: $cashReceived, ')
           ..write('changeAmount: $changeAmount, ')
+          ..write('status: $status, ')
+          ..write('voidedAt: $voidedAt, ')
+          ..write('voidedByUserId: $voidedByUserId, ')
+          ..write('voidedByName: $voidedByName, ')
+          ..write('voidReason: $voidReason, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -3048,6 +3237,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     totalAmount,
     cashReceived,
     changeAmount,
+    status,
+    voidedAt,
+    voidedByUserId,
+    voidedByName,
+    voidReason,
     createdAt,
   );
   @override
@@ -3068,6 +3262,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           other.totalAmount == this.totalAmount &&
           other.cashReceived == this.cashReceived &&
           other.changeAmount == this.changeAmount &&
+          other.status == this.status &&
+          other.voidedAt == this.voidedAt &&
+          other.voidedByUserId == this.voidedByUserId &&
+          other.voidedByName == this.voidedByName &&
+          other.voidReason == this.voidReason &&
           other.createdAt == this.createdAt);
 }
 
@@ -3086,6 +3285,11 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
   final Value<int> totalAmount;
   final Value<int> cashReceived;
   final Value<int> changeAmount;
+  final Value<String> status;
+  final Value<DateTime?> voidedAt;
+  final Value<int?> voidedByUserId;
+  final Value<String?> voidedByName;
+  final Value<String> voidReason;
   final Value<DateTime> createdAt;
   const TransactionsCompanion({
     this.id = const Value.absent(),
@@ -3102,6 +3306,11 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.totalAmount = const Value.absent(),
     this.cashReceived = const Value.absent(),
     this.changeAmount = const Value.absent(),
+    this.status = const Value.absent(),
+    this.voidedAt = const Value.absent(),
+    this.voidedByUserId = const Value.absent(),
+    this.voidedByName = const Value.absent(),
+    this.voidReason = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   TransactionsCompanion.insert({
@@ -3119,6 +3328,11 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     required int totalAmount,
     this.cashReceived = const Value.absent(),
     this.changeAmount = const Value.absent(),
+    this.status = const Value.absent(),
+    this.voidedAt = const Value.absent(),
+    this.voidedByUserId = const Value.absent(),
+    this.voidedByName = const Value.absent(),
+    this.voidReason = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : invoiceNo = Value(invoiceNo),
        userId = Value(userId),
@@ -3142,6 +3356,11 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Expression<int>? totalAmount,
     Expression<int>? cashReceived,
     Expression<int>? changeAmount,
+    Expression<String>? status,
+    Expression<DateTime>? voidedAt,
+    Expression<int>? voidedByUserId,
+    Expression<String>? voidedByName,
+    Expression<String>? voidReason,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -3159,6 +3378,11 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       if (totalAmount != null) 'total_amount': totalAmount,
       if (cashReceived != null) 'cash_received': cashReceived,
       if (changeAmount != null) 'change_amount': changeAmount,
+      if (status != null) 'status': status,
+      if (voidedAt != null) 'voided_at': voidedAt,
+      if (voidedByUserId != null) 'voided_by_user_id': voidedByUserId,
+      if (voidedByName != null) 'voided_by_name': voidedByName,
+      if (voidReason != null) 'void_reason': voidReason,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -3178,6 +3402,11 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Value<int>? totalAmount,
     Value<int>? cashReceived,
     Value<int>? changeAmount,
+    Value<String>? status,
+    Value<DateTime?>? voidedAt,
+    Value<int?>? voidedByUserId,
+    Value<String?>? voidedByName,
+    Value<String>? voidReason,
     Value<DateTime>? createdAt,
   }) {
     return TransactionsCompanion(
@@ -3195,6 +3424,11 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       totalAmount: totalAmount ?? this.totalAmount,
       cashReceived: cashReceived ?? this.cashReceived,
       changeAmount: changeAmount ?? this.changeAmount,
+      status: status ?? this.status,
+      voidedAt: voidedAt ?? this.voidedAt,
+      voidedByUserId: voidedByUserId ?? this.voidedByUserId,
+      voidedByName: voidedByName ?? this.voidedByName,
+      voidReason: voidReason ?? this.voidReason,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -3244,6 +3478,21 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     if (changeAmount.present) {
       map['change_amount'] = Variable<int>(changeAmount.value);
     }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (voidedAt.present) {
+      map['voided_at'] = Variable<DateTime>(voidedAt.value);
+    }
+    if (voidedByUserId.present) {
+      map['voided_by_user_id'] = Variable<int>(voidedByUserId.value);
+    }
+    if (voidedByName.present) {
+      map['voided_by_name'] = Variable<String>(voidedByName.value);
+    }
+    if (voidReason.present) {
+      map['void_reason'] = Variable<String>(voidReason.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -3267,6 +3516,11 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
           ..write('totalAmount: $totalAmount, ')
           ..write('cashReceived: $cashReceived, ')
           ..write('changeAmount: $changeAmount, ')
+          ..write('status: $status, ')
+          ..write('voidedAt: $voidedAt, ')
+          ..write('voidedByUserId: $voidedByUserId, ')
+          ..write('voidedByName: $voidedByName, ')
+          ..write('voidReason: $voidReason, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -4504,24 +4758,6 @@ final class $$UsersTableReferences
     extends BaseReferences<_$AppDatabase, $UsersTable, User> {
   $$UsersTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static MultiTypedResultKey<$TransactionsTable, List<Transaction>>
-  _transactionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.transactions,
-    aliasName: 'users__id__transactions__user_id',
-  );
-
-  $$TransactionsTableProcessedTableManager get transactionsRefs {
-    final manager = $$TransactionsTableTableManager(
-      $_db,
-      $_db.transactions,
-    ).filter((f) => f.userId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_transactionsRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
   static MultiTypedResultKey<$ExpensesTable, List<Expense>> _expensesRefsTable(
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
@@ -4584,31 +4820,6 @@ class $$UsersTableFilterComposer extends Composer<_$AppDatabase, $UsersTable> {
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
   );
-
-  Expression<bool> transactionsRefs(
-    Expression<bool> Function($$TransactionsTableFilterComposer f) f,
-  ) {
-    final $$TransactionsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.transactions,
-      getReferencedColumn: (t) => t.userId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$TransactionsTableFilterComposer(
-            $db: $db,
-            $table: $db.transactions,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
 
   Expression<bool> expensesRefs(
     Expression<bool> Function($$ExpensesTableFilterComposer f) f,
@@ -4711,31 +4922,6 @@ class $$UsersTableAnnotationComposer
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
-  Expression<T> transactionsRefs<T extends Object>(
-    Expression<T> Function($$TransactionsTableAnnotationComposer a) f,
-  ) {
-    final $$TransactionsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.transactions,
-      getReferencedColumn: (t) => t.userId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$TransactionsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.transactions,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
   Expression<T> expensesRefs<T extends Object>(
     Expression<T> Function($$ExpensesTableAnnotationComposer a) f,
   ) {
@@ -4775,7 +4961,7 @@ class $$UsersTableTableManager
           $$UsersTableUpdateCompanionBuilder,
           (User, $$UsersTableReferences),
           User,
-          PrefetchHooks Function({bool transactionsRefs, bool expensesRefs})
+          PrefetchHooks Function({bool expensesRefs})
         > {
   $$UsersTableTableManager(_$AppDatabase db, $UsersTable table)
     : super(
@@ -4832,61 +5018,33 @@ class $$UsersTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback:
-              ({transactionsRefs = false, expensesRefs = false}) {
-                return PrefetchHooks(
-                  db: db,
-                  explicitlyWatchedTables: [
-                    if (transactionsRefs) db.transactions,
-                    if (expensesRefs) db.expenses,
-                  ],
-                  addJoins: null,
-                  getPrefetchedDataCallback: (items) async {
-                    return [
-                      if (transactionsRefs)
-                        await $_getPrefetchedDataByColumns<
-                          User,
-                          $UsersTable,
-                          Transaction,
-                          $TransactionsTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$UsersTableReferences
-                              ._transactionsRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$UsersTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).transactionsRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'user_id',
-                          typedResults: items,
-                        ),
-                      if (expensesRefs)
-                        await $_getPrefetchedDataByColumns<
-                          User,
-                          $UsersTable,
-                          Expense,
-                          $ExpensesTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$UsersTableReferences
-                              ._expensesRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$UsersTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).expensesRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'user_id',
-                          typedResults: items,
-                        ),
-                    ];
-                  },
-                );
+          prefetchHooksCallback: ({expensesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (expensesRefs) db.expenses],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (expensesRefs)
+                    await $_getPrefetchedDataByColumns<
+                      User,
+                      $UsersTable,
+                      Expense,
+                      $ExpensesTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$UsersTableReferences
+                          ._expensesRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$UsersTableReferences(db, table, p0).expensesRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'user_id',
+                      typedResults: items,
+                    ),
+                ];
               },
+            );
+          },
         ),
       );
 }
@@ -4903,7 +5061,7 @@ typedef $$UsersTableProcessedTableManager =
       $$UsersTableUpdateCompanionBuilder,
       (User, $$UsersTableReferences),
       User,
-      PrefetchHooks Function({bool transactionsRefs, bool expensesRefs})
+      PrefetchHooks Function({bool expensesRefs})
     >;
 typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
   Value<int> id,
@@ -6683,6 +6841,11 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       required int totalAmount,
       Value<int> cashReceived,
       Value<int> changeAmount,
+      Value<String> status,
+      Value<DateTime?> voidedAt,
+      Value<int?> voidedByUserId,
+      Value<String?> voidedByName,
+      Value<String> voidReason,
       Value<DateTime> createdAt,
     });
 typedef $$TransactionsTableUpdateCompanionBuilder =
@@ -6701,6 +6864,11 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<int> totalAmount,
       Value<int> cashReceived,
       Value<int> changeAmount,
+      Value<String> status,
+      Value<DateTime?> voidedAt,
+      Value<int?> voidedByUserId,
+      Value<String?> voidedByName,
+      Value<String> voidReason,
       Value<DateTime> createdAt,
     });
 
@@ -6736,6 +6904,23 @@ final class $$TransactionsTableReferences
       $_db.discounts,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_discountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $UsersTable _voidedByUserIdTable(_$AppDatabase db) =>
+      db.users.createAlias('transactions__voided_by_user_id__users__id');
+
+  $$UsersTableProcessedTableManager? get voidedByUserId {
+    final $_column = $_itemColumn<int>('voided_by_user_id');
+    if ($_column == null) return null;
+    final manager = $$UsersTableTableManager(
+      $_db,
+      $_db.users,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_voidedByUserIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -6832,6 +7017,26 @@ class $$TransactionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get voidedAt => $composableBuilder(
+    column: $table.voidedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get voidedByName => $composableBuilder(
+    column: $table.voidedByName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get voidReason => $composableBuilder(
+    column: $table.voidReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
@@ -6874,6 +7079,29 @@ class $$TransactionsTableFilterComposer
           }) => $$DiscountsTableFilterComposer(
             $db: $db,
             $table: $db.discounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$UsersTableFilterComposer get voidedByUserId {
+    final $$UsersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.voidedByUserId,
+      referencedTable: $db.users,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsersTableFilterComposer(
+            $db: $db,
+            $table: $db.users,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -6978,6 +7206,26 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get voidedAt => $composableBuilder(
+    column: $table.voidedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get voidedByName => $composableBuilder(
+    column: $table.voidedByName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get voidReason => $composableBuilder(
+    column: $table.voidReason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -7020,6 +7268,29 @@ class $$TransactionsTableOrderingComposer
           }) => $$DiscountsTableOrderingComposer(
             $db: $db,
             $table: $db.discounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$UsersTableOrderingComposer get voidedByUserId {
+    final $$UsersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.voidedByUserId,
+      referencedTable: $db.users,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsersTableOrderingComposer(
+            $db: $db,
+            $table: $db.users,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -7091,6 +7362,22 @@ class $$TransactionsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get voidedAt =>
+      $composableBuilder(column: $table.voidedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get voidedByName => $composableBuilder(
+    column: $table.voidedByName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get voidReason => $composableBuilder(
+    column: $table.voidReason,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -7131,6 +7418,29 @@ class $$TransactionsTableAnnotationComposer
           }) => $$DiscountsTableAnnotationComposer(
             $db: $db,
             $table: $db.discounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$UsersTableAnnotationComposer get voidedByUserId {
+    final $$UsersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.voidedByUserId,
+      referencedTable: $db.users,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.users,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -7182,6 +7492,7 @@ class $$TransactionsTableTableManager
           PrefetchHooks Function({
             bool userId,
             bool discountId,
+            bool voidedByUserId,
             bool transactionItemsRefs,
           })
         > {
@@ -7212,6 +7523,11 @@ class $$TransactionsTableTableManager
                 Value<int> totalAmount = const Value.absent(),
                 Value<int> cashReceived = const Value.absent(),
                 Value<int> changeAmount = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime?> voidedAt = const Value.absent(),
+                Value<int?> voidedByUserId = const Value.absent(),
+                Value<String?> voidedByName = const Value.absent(),
+                Value<String> voidReason = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => TransactionsCompanion(
                 id: id,
@@ -7228,6 +7544,11 @@ class $$TransactionsTableTableManager
                 totalAmount: totalAmount,
                 cashReceived: cashReceived,
                 changeAmount: changeAmount,
+                status: status,
+                voidedAt: voidedAt,
+                voidedByUserId: voidedByUserId,
+                voidedByName: voidedByName,
+                voidReason: voidReason,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -7246,6 +7567,11 @@ class $$TransactionsTableTableManager
                 required int totalAmount,
                 Value<int> cashReceived = const Value.absent(),
                 Value<int> changeAmount = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime?> voidedAt = const Value.absent(),
+                Value<int?> voidedByUserId = const Value.absent(),
+                Value<String?> voidedByName = const Value.absent(),
+                Value<String> voidReason = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => TransactionsCompanion.insert(
                 id: id,
@@ -7262,6 +7588,11 @@ class $$TransactionsTableTableManager
                 totalAmount: totalAmount,
                 cashReceived: cashReceived,
                 changeAmount: changeAmount,
+                status: status,
+                voidedAt: voidedAt,
+                voidedByUserId: voidedByUserId,
+                voidedByName: voidedByName,
+                voidReason: voidReason,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0
@@ -7276,6 +7607,7 @@ class $$TransactionsTableTableManager
               ({
                 userId = false,
                 discountId = false,
+                voidedByUserId = false,
                 transactionItemsRefs = false,
               }) {
                 return PrefetchHooks(
@@ -7318,6 +7650,17 @@ class $$TransactionsTableTableManager
                                 ._discountIdTable(db),
                             referencedColumn: $$TransactionsTableReferences
                                 ._discountIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (voidedByUserId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.voidedByUserId,
+                            referencedTable: $$TransactionsTableReferences
+                                ._voidedByUserIdTable(db),
+                            referencedColumn: $$TransactionsTableReferences
+                                ._voidedByUserIdTable(db)
                                 .id,
                           ) as T;
                         }
@@ -7369,6 +7712,7 @@ typedef $$TransactionsTableProcessedTableManager =
       PrefetchHooks Function({
         bool userId,
         bool discountId,
+        bool voidedByUserId,
         bool transactionItemsRefs,
       })
     >;

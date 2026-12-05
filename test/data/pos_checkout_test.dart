@@ -215,5 +215,118 @@ void main() {
         throwsA(isA<AuthException>()),
       );
     });
+
+    test('voidTransaction restores single + bundle stock atomically and prevents double-void', () async {
+      final admin = (await authRepo.verifyPinLogin('123456'))!;
+      final products = await catalogRepo.watchProducts().first;
+      final muffin =
+          products.firstWhere((p) => p.product.name == 'Choco Muffin'); // stock 10
+      final americano =
+          products.firstWhere((p) => p.product.name == 'Americano Iced'); // stock 18
+      final bundles = await catalogRepo.watchBundles().first;
+      final paketPagi =
+          bundles.firstWhere((b) => b.bundle.name == 'Paket Hemat Pagi');
+
+      // Checkout 1x Choco Muffin + 2x Paket Hemat Pagi -> muffin 10->7, americano 18->16
+      final tx = await posRepo.checkout(
+        userId: admin.id,
+        cashierName: admin.name,
+        orderType: OrderType.dineIn,
+        paymentMethod: 'cash',
+        items: [
+          CheckoutLineInput(
+            itemType: 'product',
+            refId: muffin.product.id,
+            itemName: muffin.product.name,
+            unitPrice: 12000,
+            qty: 1,
+          ),
+          CheckoutLineInput(
+            itemType: 'bundle',
+            refId: paketPagi.bundle.id,
+            itemName: paketPagi.bundle.name,
+            unitPrice: 10000,
+            qty: 2,
+          ),
+        ],
+        cashReceived: 40000,
+      );
+
+      // Void with restoreStock = true
+      final voided = await posRepo.voidTransaction(
+        transactionId: tx.id,
+        voidedByUserId: admin.id,
+        voidedByName: admin.name,
+        reason: 'Salah input menu',
+        restoreStock: true,
+      );
+
+      expect(voided.status, 'voided');
+      expect(voided.voidedByUserId, admin.id);
+      expect(voided.voidedByName, admin.name);
+      expect(voided.voidReason, 'Salah input menu');
+      expect(voided.voidedAt, isNotNull);
+
+      final afterVoid = await catalogRepo.watchProducts().first;
+      expect(
+        afterVoid.firstWhere((p) => p.product.id == muffin.product.id).product.stock,
+        10,
+      );
+      expect(
+        afterVoid.firstWhere((p) => p.product.id == americano.product.id).product.stock,
+        18,
+      );
+
+      // Double-void must be rejected so stock cannot be inflated
+      await expectLater(
+        () => posRepo.voidTransaction(
+          transactionId: tx.id,
+          voidedByUserId: admin.id,
+          voidedByName: admin.name,
+          reason: 'Coba void dua kali',
+          restoreStock: true,
+        ),
+        throwsA(isA<CheckoutException>()),
+      );
+    });
+
+    test('voidTransaction with restoreStock = false keeps stock deducted', () async {
+      final admin = (await authRepo.verifyPinLogin('123456'))!;
+      final products = await catalogRepo.watchProducts().first;
+      final muffin =
+          products.firstWhere((p) => p.product.name == 'Choco Muffin'); // stock 10
+
+      final tx = await posRepo.checkout(
+        userId: admin.id,
+        cashierName: admin.name,
+        orderType: OrderType.dineIn,
+        paymentMethod: 'qris',
+        items: [
+          CheckoutLineInput(
+            itemType: 'product',
+            refId: muffin.product.id,
+            itemName: muffin.product.name,
+            unitPrice: 12000,
+            qty: 2,
+          ),
+        ],
+        cashReceived: 24000,
+      );
+
+      final voided = await posRepo.voidTransaction(
+        transactionId: tx.id,
+        voidedByUserId: admin.id,
+        voidedByName: admin.name,
+        reason: 'Produk sudah dibuat lalu tumpah',
+        restoreStock: false,
+      );
+      expect(voided.status, 'voided');
+
+      final afterVoid = await catalogRepo.watchProducts().first;
+      expect(
+        afterVoid.firstWhere((p) => p.product.id == muffin.product.id).product.stock,
+        8,
+      );
+    });
   });
 }

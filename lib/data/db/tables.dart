@@ -72,6 +72,13 @@ class Transactions extends Table {
   IntColumn get totalAmount => integer()();
   IntColumn get cashReceived => integer().withDefault(const Constant(0))();
   IntColumn get changeAmount => integer().withDefault(const Constant(0))();
+  TextColumn get status =>
+      text().withDefault(const Constant('completed'))(); // 'completed' | 'voided'
+  DateTimeColumn get voidedAt => dateTime().nullable()();
+  IntColumn get voidedByUserId =>
+      integer().nullable().references(Users, #id)();
+  TextColumn get voidedByName => text().nullable()();
+  TextColumn get voidReason => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 

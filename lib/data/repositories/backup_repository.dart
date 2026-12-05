@@ -148,7 +148,9 @@ class BackupRepository {
     buf.writeln('Total Pemasukan (Rp),${report.totalIncome}');
     buf.writeln('Total Pengeluaran (Rp),${report.totalExpenses}');
     buf.writeln('Selisih Bersih (Rp),${report.netProfit}');
-    buf.writeln('Jumlah Transaksi,${report.transactionCount}');
+    buf.writeln('Jumlah Transaksi Lunas,${report.transactionCount}');
+    buf.writeln('Jumlah Nota Void,${report.voidedCount}');
+    buf.writeln('Total Nilai Void (Rp),${report.voidedAmount}');
     buf.writeln('Pembayaran Cash (Rp),${report.cashAmount}');
     buf.writeln('Pembayaran QRIS (Rp),${report.qrisAmount}');
     buf.writeln('Pesanan Dine In (Rp),${report.dineInAmount}');
@@ -157,12 +159,13 @@ class BackupRepository {
 
     buf.writeln('RIWAYAT TRANSAKSI');
     buf.writeln(
-      'Waktu,No Nota,Kasir,Tipe Pesanan,Metode Pembayaran,Subtotal,Diskon,Total Bayar,Uang Diterima,Kembalian',
+      'Waktu,No Nota,Status,Kasir,Tipe Pesanan,Metode Pembayaran,Subtotal,Diskon,Total Bayar,Uang Diterima,Kembalian,Void Oleh,Alasan Void',
     );
     for (final tx in report.transactions) {
       buf.writeln([
         esc(tx.createdAt.toIso8601String()),
         esc(tx.invoiceNo),
+        esc(tx.status == 'voided' ? 'VOID' : 'Lunas'),
         esc(tx.cashierName),
         esc(tx.orderType == 'online' ? 'Online' : 'Dine In'),
         esc(tx.paymentMethod.toUpperCase()),
@@ -171,6 +174,8 @@ class BackupRepository {
         tx.totalAmount,
         tx.cashReceived,
         tx.changeAmount,
+        esc(tx.voidedByName ?? ''),
+        esc(tx.voidReason),
       ].join(','));
     }
 

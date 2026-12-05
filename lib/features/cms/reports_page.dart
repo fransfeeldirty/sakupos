@@ -11,6 +11,7 @@ import '../../core/widgets/touch_button.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/backup_repository.dart';
 import '../../data/repositories/finance_repository.dart';
+import '../pos/widgets/transaction_detail_modal.dart';
 
 enum _ReportPreset {
   today('Hari Ini'),
@@ -133,13 +134,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
   }
 
   Future<void> _openTransactionDetail(Transaction tx) async {
-    final items =
-        await ref.read(financeRepositoryProvider).getTransactionItems(tx.id);
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (_) => _TransactionDetailDialog(tx: tx, items: items),
-    );
+    await showTransactionDetailModal(context, tx);
   }
 
   @override
@@ -240,7 +235,9 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                     _KpiCard(
                       title: 'Total Pemasukan',
                       amount: report.totalIncome,
-                      subtitle: '${report.transactionCount} transaksi lunas',
+                      subtitle: report.voidedCount > 0
+                          ? '${report.transactionCount} lunas • ${report.voidedCount} void'
+                          : '${report.transactionCount} transaksi lunas',
                       color: AppColors.success,
                       bgTint: AppColors.successSoft,
                     ),
@@ -361,7 +358,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                           ),
                           const Spacer(),
                           Text(
-                            'Ketuk baris untuk melihat detail nota',
+                            'Ketuk baris untuk detail / Void Nota',
                             style: AppTextStyles.caption,
                           ),
                         ],
@@ -399,6 +396,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                             columns: const [
                               DataColumn(label: Text('Waktu')),
                               DataColumn(label: Text('No. Nota')),
+                              DataColumn(label: Text('Status')),
                               DataColumn(label: Text('Kasir')),
                               DataColumn(label: Text('Tipe')),
                               DataColumn(label: Text('Metode')),
@@ -423,7 +421,20 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                                         style: AppTextStyles.numericBody
                                             .copyWith(
                                           fontWeight: FontWeight.w600,
+                                          color: tx.status == 'voided'
+                                              ? AppColors.textMuted
+                                              : AppColors.textPrimary,
                                         ),
+                                      ),
+                                    ),
+                                    DataCell(
+                                      StatusPill(
+                                        label: tx.status == 'voided'
+                                            ? 'VOID'
+                                            : 'Lunas',
+                                        tone: tx.status == 'voided'
+                                            ? StatusTone.danger
+                                            : StatusTone.success,
                                       ),
                                     ),
                                     DataCell(Text(tx.cashierName)),
@@ -463,7 +474,14 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                                     DataCell(
                                       Text(
                                         formatRupiah(tx.totalAmount),
-                                        style: AppTextStyles.priceSmall,
+                                        style: AppTextStyles.priceSmall.copyWith(
+                                          color: tx.status == 'voided'
+                                              ? AppColors.danger
+                                              : AppColors.textPrimary,
+                                          decoration: tx.status == 'voided'
+                                              ? TextDecoration.lineThrough
+                                              : null,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -689,175 +707,6 @@ class _BreakdownRow extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _TransactionDetailDialog extends StatelessWidget {
-  const _TransactionDetailDialog({
-    required this.tx,
-    required this.items,
-  });
-
-  final Transaction tx;
-  final List<TransactionItem> items;
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460),
-        child: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(tx.invoiceNo, style: AppTextStyles.h2),
-                        Text(
-                          '${formatTanggalWaktuId(tx.createdAt)} • Kasir: ${tx.cashierName}',
-                          style: AppTextStyles.numericCaption,
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: const FaIcon(
-                      FontAwesomeIcons.xmark,
-                      size: 16,
-                      color: AppColors.textSecondary,
-                    ),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                children: [
-                  StatusPill(
-                    label: tx.orderType == 'online' ? 'Online' : 'Dine In',
-                    tone: tx.orderType == 'online'
-                        ? StatusTone.online
-                        : StatusTone.neutral,
-                  ),
-                  StatusPill(
-                    label: tx.paymentMethod == 'cash' ? 'Cash' : 'QRIS',
-                    tone: tx.paymentMethod == 'cash'
-                        ? StatusTone.success
-                        : StatusTone.info,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              const Divider(height: 1),
-              const SizedBox(height: 12),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 240),
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (_, idx) {
-                    final item = items[idx];
-                    return Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.itemName,
-                                style: AppTextStyles.bodySemiBold,
-                              ),
-                              Text(
-                                '${formatRupiah(item.unitPrice)} × ${item.qty}',
-                                style: AppTextStyles.numericCaption,
-                              ),
-                            ],
-                          ),
-                        ),
-                        Text(
-                          formatRupiah(item.lineTotal),
-                          style: AppTextStyles.priceSmall,
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Divider(height: 1),
-              const SizedBox(height: 12),
-              _DetailRow('Subtotal', formatRupiah(tx.subtotal)),
-              if (tx.discountAmount > 0)
-                _DetailRow(
-                  'Diskon',
-                  '-${formatRupiah(tx.discountAmount)}',
-                  valueColor: AppColors.success,
-                ),
-              _DetailRow(
-                'Total Bayar',
-                formatRupiah(tx.totalAmount),
-                bold: true,
-              ),
-              if (tx.paymentMethod == 'cash') ...[
-                const SizedBox(height: 6),
-                _DetailRow('Uang Diterima', formatRupiah(tx.cashReceived)),
-                _DetailRow('Kembalian', formatRupiah(tx.changeAmount)),
-              ],
-              const SizedBox(height: 18),
-              TouchButton(
-                label: 'Tutup',
-                variant: TouchButtonVariant.outline,
-                expanded: true,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DetailRow extends StatelessWidget {
-  const _DetailRow(
-    this.label,
-    this.value, {
-    this.bold = false,
-    this.valueColor,
-  });
-
-  final String label;
-  final String value;
-  final bool bold;
-  final Color? valueColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: bold ? AppTextStyles.bodySemiBold : AppTextStyles.caption,
-          ),
-          Text(
-            value,
-            style: (bold ? AppTextStyles.priceMedium : AppTextStyles.numericBody)
-                .copyWith(color: valueColor),
-          ),
-        ],
-      ),
     );
   }
 }

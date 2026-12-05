@@ -257,6 +257,112 @@ class PosRepository {
           .getSingle();
     });
   }
+
+  /// Watches all transactions created today (newest first) for quick POS history & voiding.
+  Stream<List<Transaction>> watchTodayTransactions({DateTime? now}) {
+    final current = now ?? DateTime.now();
+    final startOfDay = DateTime(current.year, current.month, current.day);
+    final nextDay = startOfDay.add(const Duration(days: 1));
+    return (_db.select(_db.transactions)
+          ..where(
+            (t) =>
+                t.createdAt.isBiggerOrEqualValue(startOfDay) &
+                t.createdAt.isSmallerThanValue(nextDay),
+          )
+          ..orderBy([
+            (t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
+          ]))
+        .watch();
+  }
+
+  /// Atomically voids a completed transaction and optionally restores single & bundle component stock.
+  Future<Transaction> voidTransaction({
+    required int transactionId,
+    required int voidedByUserId,
+    required String voidedByName,
+    required String reason,
+    bool restoreStock = true,
+    DateTime? timestamp,
+  }) async {
+    final trimmedReason = reason.trim();
+    if (trimmedReason.isEmpty) {
+      throw CheckoutException('Alasan pembatalan (void) wajib diisi.');
+    }
+
+    final now = timestamp ?? DateTime.now();
+
+    return _db.transaction(() async {
+      final tx = await (_db.select(_db.transactions)
+            ..where((t) => t.id.equals(transactionId)))
+          .getSingleOrNull();
+      if (tx == null) {
+        throw CheckoutException('Transaksi tidak ditemukan.');
+      }
+      if (tx.status == 'voided') {
+        throw CheckoutException('Nota ${tx.invoiceNo} sudah berstatus VOID.');
+      }
+
+      // 1. Mark transaction as voided with full audit trail
+      await (_db.update(_db.transactions)
+            ..where((t) => t.id.equals(transactionId)))
+          .write(
+        TransactionsCompanion(
+          status: const Value('voided'),
+          voidedAt: Value(now),
+          voidedByUserId: Value(voidedByUserId),
+          voidedByName: Value(voidedByName),
+          voidReason: Value(trimmedReason),
+        ),
+      );
+
+      // 2. Optionally restore stock for single products and bundle components
+      if (restoreStock) {
+        final items = await (_db.select(_db.transactionItems)
+              ..where((i) => i.transactionId.equals(transactionId)))
+            .get();
+
+        final restoreByProductId = <int, int>{};
+        for (final line in items) {
+          if (line.itemType == 'product') {
+            restoreByProductId[line.refId] =
+                (restoreByProductId[line.refId] ?? 0) + line.qty;
+          } else if (line.itemType == 'bundle') {
+            final components = await (_db.select(_db.bundleItems)
+                  ..where((bi) => bi.bundleId.equals(line.refId)))
+                .get();
+            for (final comp in components) {
+              restoreByProductId[comp.productId] =
+                  (restoreByProductId[comp.productId] ?? 0) +
+                      (comp.qty * line.qty);
+            }
+          }
+        }
+
+        if (restoreByProductId.isNotEmpty) {
+          final dbProducts = await (_db.select(_db.products)
+                ..where((p) => p.id.isIn(restoreByProductId.keys.toList())))
+              .get();
+          for (final product in dbProducts) {
+            final addQty = restoreByProductId[product.id] ?? 0;
+            if (addQty > 0) {
+              await (_db.update(_db.products)
+                    ..where((p) => p.id.equals(product.id)))
+                  .write(
+                ProductsCompanion(
+                  stock: Value(product.stock + addQty),
+                  updatedAt: Value(now),
+                ),
+              );
+            }
+          }
+        }
+      }
+
+      return (_db.select(_db.transactions)
+            ..where((t) => t.id.equals(transactionId)))
+          .getSingle();
+    });
+  }
 }
 
 final posRepositoryProvider = Provider<PosRepository>((ref) {

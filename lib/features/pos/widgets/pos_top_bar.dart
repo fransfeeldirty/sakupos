@@ -12,6 +12,7 @@ import '../../../core/widgets/status_pill.dart';
 import '../../../core/widgets/touch_button.dart';
 import '../../auth/auth_controller.dart';
 import '../pos_controller.dart';
+import 'today_history_modal.dart';
 
 class PosTopBar extends ConsumerWidget {
   const PosTopBar({super.key});
@@ -125,6 +126,19 @@ class PosTopBar extends ConsumerWidget {
             onChanged: (type) {
               ref.read(posControllerProvider.notifier).setOrderType(type);
             },
+          ),
+
+          SizedBox(width: isWide ? 10 : 8),
+          TouchButton(
+            label: 'Riwayat',
+            icon: FontAwesomeIcons.receipt,
+            variant: TouchButtonVariant.outline,
+            minHeight: 44,
+            padding: EdgeInsets.symmetric(
+              horizontal: isWide ? 14 : 10,
+              vertical: 10,
+            ),
+            onPressed: () => showTodayHistoryModal(context),
           ),
 
           // FR-POS-01: CMS button ONLY rendered when role == admin
