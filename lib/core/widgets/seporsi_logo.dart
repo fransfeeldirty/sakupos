@@ -50,8 +50,8 @@ class SeporsiLogo extends ConsumerWidget {
             ),
           ] else if (brand.usesDefaultSeporsiLogo) ...[
             Image.asset(
-              'assets/images/seporsi_logo.png',
-              height: 88,
+              'assets/images/sakupos_logo.png',
+              height: 54,
               fit: BoxFit.contain,
               semanticLabel: 'Logo ${brand.storeName}',
             ),
@@ -78,14 +78,14 @@ class SeporsiLogo extends ConsumerWidget {
       );
     }
 
-    // Default built-in Seporsi artwork (no custom logo, still default brand name)
+    // Default built-in SakuPOS artwork (no custom logo, still default brand name)
     if (brand.usesDefaultSeporsiLogo) {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Image.asset(
-            'assets/images/seporsi_logo.png',
-            height: compact ? 36 : 44,
+            'assets/images/sakupos_logo.png',
+            height: compact ? 28 : 36,
             fit: BoxFit.contain,
             semanticLabel: 'Logo ${brand.storeName}',
           ),

@@ -112,7 +112,7 @@ class _CatalogPanelState extends ConsumerState<CatalogPanel> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Mode Online aktif — menampilkan tarif harga Online',
+                    'Mode Online aktif - menampilkan tarif harga Online',
                     style: AppTextStyles.captionMedium.copyWith(
                       color: AppColors.online,
                       fontWeight: FontWeight.w600,

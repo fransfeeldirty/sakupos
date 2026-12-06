@@ -182,7 +182,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                     children: [
                       Text('Laporan Keuangan', style: AppTextStyles.h1),
                       Text(
-                        'Periode: ${formatTanggalId(_startDate)} — ${formatTanggalId(_endDate)}',
+                        'Periode: ${formatTanggalId(_startDate)} - ${formatTanggalId(_endDate)}',
                         style: AppTextStyles.numericCaption,
                       ),
                     ],
@@ -462,7 +462,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                                       Text(
                                         tx.discountAmount > 0
                                             ? '-${formatRupiah(tx.discountAmount)}'
-                                            : '—',
+                                            : '-',
                                         style: AppTextStyles.numericCaption
                                             .copyWith(
                                           color: tx.discountAmount > 0

@@ -78,9 +78,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Masukkan 6 Digit PIN'), findsOneWidget);
 
-    // 5. Valid Admin PIN (Sony Dewantara: 123456) opens POS WITH CMS button
+    // 5. Valid Admin PIN (Admin: 123456) opens POS WITH CMS button
     await enterPin(tester, '123456');
-    expect(find.text('Sony Dewantara'), findsOneWidget);
+    expect(find.text('Admin'), findsOneWidget);
     expect(find.text('CMS Admin'), findsOneWidget);
 
     await teardownApp(tester, db);
@@ -177,7 +177,7 @@ void main() {
     await tester.tap(find.text('Online'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Mode Online aktif — menampilkan tarif harga Online'),
+      find.text('Mode Online aktif - menampilkan tarif harga Online'),
       findsOneWidget,
     );
 
@@ -240,6 +240,51 @@ void main() {
     await tester.tap(find.text('CMS Admin'));
     await tester.pumpAndSettle();
     expect(find.text('Kembali ke Kasir'), findsOneWidget);
+
+    await teardownApp(tester, db);
+  });
+
+  testWidgets('Custom brand logo & name render cleanly on PIN Lock, POS Top Bar, and CMS Sidebar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    await seedTestFixtures(db);
+
+    // 1x1 transparent PNG data URI (matches web custom logo storage)
+    const tinyPngDataUri =
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+    await db.into(db.appSettings).insertOnConflictUpdate(
+          AppSettingsCompanion.insert(key: 'store_name', value: 'Daya Group'),
+        );
+    await db.into(db.appSettings).insertOnConflictUpdate(
+          AppSettingsCompanion.insert(key: 'store_logo_path', value: tinyPngDataUri),
+        );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWith(() => _TestDatabaseController(db)),
+        ],
+        child: const SeporsiApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Verify PIN Lock screen shows custom brand name
+    expect(find.text('Daya Group'), findsOneWidget);
+
+    // Login as Admin and verify POS Top Bar renders custom brand cleanly without layout error
+    await enterPin(tester, '123456');
+    expect(find.text('Daya Group'), findsOneWidget);
+
+    // Navigate to CMS and verify sidebar renders custom brand
+    await tester.tap(find.text('CMS Admin'));
+    await tester.pumpAndSettle();
+    expect(find.text('Daya Group'), findsOneWidget);
 
     await teardownApp(tester, db);
   });

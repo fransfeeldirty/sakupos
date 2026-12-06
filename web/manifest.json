@@ -1,11 +1,11 @@
 {
-    "name": "Kafe Seporsi — Mini POS & CMS",
-    "short_name": "Seporsi POS",
+    "name": "SakuPOS - Mini POS & CMS",
+    "short_name": "SakuPOS",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FAF9F7",
-    "theme_color": "#2D1B12",
-    "description": "Aplikasi kasir Mini POS & CMS 100% Offline untuk Kafe Seporsi.",
+    "theme_color": "#26180F",
+    "description": "Aplikasi kasir Mini POS & CMS 100% Offline untuk UMKM.",
     "orientation": "landscape",
     "prefer_related_applications": false,
     "icons": [

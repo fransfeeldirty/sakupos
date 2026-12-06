@@ -2,12 +2,16 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 const bool kSupportsNativeSqliteBackup = true;
+
+bool get _isDesktop =>
+    Platform.isWindows || Platform.isMacOS || Platform.isLinux;
 
 void updateBrowserBranding({
   required String title,
@@ -139,6 +143,24 @@ Future<String> saveAndShareCsv({
   required String csvContent,
   required String subject,
 }) async {
+  if (_isDesktop) {
+    try {
+      final savedUri = await FilePicker.saveFile(
+        fileName: fileName,
+        bytes: Uint8List.fromList(utf8.encode(csvContent)),
+        mimeType: 'text/csv',
+        dialogTitle: subject,
+      );
+      if (savedUri != null) {
+        return savedUri.isScheme('file')
+            ? savedUri.toFilePath()
+            : savedUri.toString();
+      }
+    } catch (_) {
+      // Fallback to Documents/exports folder below
+    }
+  }
+
   final appDir = await getApplicationDocumentsDirectory();
   final exportDir = Directory(p.join(appDir.path, 'exports'));
   if (!await exportDir.exists()) {
@@ -146,14 +168,16 @@ Future<String> saveAndShareCsv({
   }
   final file = File(p.join(exportDir.path, fileName));
   await file.writeAsString(csvContent, encoding: utf8);
-  try {
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(file.path)],
-        subject: subject,
-      ),
-    );
-  } catch (_) {}
+  if (!_isDesktop) {
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          subject: subject,
+        ),
+      );
+    } catch (_) {}
+  }
   return file.path;
 }
 
@@ -174,6 +198,18 @@ Future<String> prepareBackupFilePath(String fileName) async {
 Future<bool> fileExistsAtPath(String path) => File(path).exists();
 
 Future<void> shareBackupFile(String path, String subject) async {
+  if (_isDesktop) {
+    try {
+      final bytes = await File(path).readAsBytes();
+      await FilePicker.saveFile(
+        fileName: p.basename(path),
+        bytes: bytes,
+        mimeType: 'application/x-sqlite3',
+        dialogTitle: subject,
+      );
+    } catch (_) {}
+    return;
+  }
   try {
     await SharePlus.instance.share(
       ShareParams(

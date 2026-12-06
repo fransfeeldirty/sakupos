@@ -1,5 +1,5 @@
 name: seporsi_mini_pos
-description: "Kafe Seporsi — Mini POS & CMS (100% Offline Flutter Monolith)"
+description: "SakuPOS - Mini POS & CMS (100% Offline Flutter Monolith)"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -72,8 +72,8 @@ flutter:
 
   assets:
     - assets/images/qris_placeholder.png
-    - assets/images/seporsi_logo.png
-    - assets/images/seporsi_icon.png
+    - assets/images/sakupos_logo.png
+    - assets/images/sakupos_icon.png
 
   fonts:
     - family: Poppins

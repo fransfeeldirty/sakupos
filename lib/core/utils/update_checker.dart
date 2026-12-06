@@ -5,9 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 
-/// Public distribution repository holding ONLY release `.apk` and `version.json`
-/// (main source code repository remains 100% Private).
-const String kReleaseRepository = 'harismuda/seporsi-pos-releases';
+/// Primary public repository holding release `.apk`, Windows `.zip`, and `version.json`.
+const String kReleaseRepository = 'harismuda/sakupos';
 const String kReleaseManifestUrl =
     'https://github.com/$kReleaseRepository/releases/latest/download/version.json';
 const String kGithubLatestReleaseUrl =
@@ -81,10 +80,16 @@ Future<String> getCurrentAppVersion() async {
   return kFallbackAppVersion;
 }
 
+bool _isWindowsPlatform(TargetPlatform? platformOverride) {
+  if (kIsWeb) return false;
+  return (platformOverride ?? defaultTargetPlatform) == TargetPlatform.windows;
+}
+
 AppUpdateInfo? _parseManifestJson(
   Map<String, dynamic> data,
-  String currentVersion,
-) {
+  String currentVersion, {
+  TargetPlatform? platformOverride,
+}) {
   final tagName = (data['tag'] as String?)?.trim() ??
       (data['version'] as String?)?.trim() ??
       '';
@@ -95,6 +100,10 @@ AppUpdateInfo? _parseManifestJson(
   final releasePageUrl = (data['release_url'] as String?)?.trim() ??
       'https://github.com/$kReleaseRepository/releases/latest';
   final apkUrl = (data['apk_url'] as String?)?.trim() ?? '';
+  final windowsUrl = (data['windows_url'] as String?)?.trim() ?? '';
+  final preferredUrl = _isWindowsPlatform(platformOverride)
+      ? (windowsUrl.isNotEmpty ? windowsUrl : releasePageUrl)
+      : (apkUrl.isNotEmpty ? apkUrl : releasePageUrl);
   final releaseNotes = (data['notes'] as String?)?.trim() ?? '';
   final publishedRaw = data['published_at'] as String?;
 
@@ -103,7 +112,7 @@ AppUpdateInfo? _parseManifestJson(
     latestVersion: normalizeVersionLabel(tagName),
     tagName: tagName.startsWith('v') ? tagName : 'v$tagName',
     releaseNotes: releaseNotes,
-    downloadUrl: apkUrl.isNotEmpty ? apkUrl : releasePageUrl,
+    downloadUrl: preferredUrl,
     releasePageUrl: releasePageUrl,
     publishedAt: publishedRaw != null ? DateTime.tryParse(publishedRaw) : null,
   );
@@ -111,8 +120,9 @@ AppUpdateInfo? _parseManifestJson(
 
 AppUpdateInfo? _parseGithubReleaseApiJson(
   Map<String, dynamic> data,
-  String currentVersion,
-) {
+  String currentVersion, {
+  TargetPlatform? platformOverride,
+}) {
   final tagName = (data['tag_name'] as String?)?.trim() ?? '';
   if (tagName.isEmpty || !isNewerVersion(currentVersion, tagName)) {
     return null;
@@ -122,6 +132,7 @@ AppUpdateInfo? _parseGithubReleaseApiJson(
       'https://github.com/$kReleaseRepository/releases/latest';
   final releaseNotes = (data['body'] as String?)?.trim() ?? '';
   final publishedRaw = data['published_at'] as String?;
+  final isWindows = _isWindowsPlatform(platformOverride);
 
   var downloadUrl = releasePageUrl;
   final assets = data['assets'];
@@ -130,7 +141,15 @@ AppUpdateInfo? _parseGithubReleaseApiJson(
       if (asset is Map<String, dynamic>) {
         final name = (asset['name'] as String?)?.toLowerCase() ?? '';
         final url = (asset['browser_download_url'] as String?)?.trim() ?? '';
-        if (name.endsWith('.apk') && url.isNotEmpty) {
+        if (url.isEmpty) continue;
+        if (isWindows &&
+            (name.endsWith('-windows-x64.zip') ||
+                name.endsWith('.zip') ||
+                name.endsWith('.exe'))) {
+          downloadUrl = url;
+          break;
+        }
+        if (!isWindows && name.endsWith('.apk')) {
           downloadUrl = url;
           break;
         }
@@ -149,7 +168,7 @@ AppUpdateInfo? _parseGithubReleaseApiJson(
   );
 }
 
-/// Checks `harismuda/seporsi-pos-releases` for a newer version.
+/// Checks `harismuda/sakupos` for a newer version.
 /// - On native Android/Windows: fetches static `version.json` asset first (zero API rate limit!),
 ///   falling back to GitHub Releases API if unavailable.
 /// - On Web: uses CORS-enabled GitHub Releases API directly.
@@ -158,6 +177,7 @@ Future<AppUpdateInfo?> checkLatestGithubRelease({
   http.Client? client,
   String? currentVersionOverride,
   bool? preferManifestOverride,
+  TargetPlatform? platformOverride,
 }) async {
   final ownClient = client == null;
   final httpClient = client ?? http.Client();
@@ -174,14 +194,18 @@ Future<AppUpdateInfo?> checkLatestGithubRelease({
         final manifestResp = await httpClient
             .get(
               Uri.parse(kReleaseManifestUrl),
-              headers: const {'User-Agent': 'Seporsi-Mini-POS'},
+              headers: const {'User-Agent': 'SakuPOS'},
             )
             .timeout(const Duration(seconds: 5));
 
         if (manifestResp.statusCode == 200) {
           final decoded = jsonDecode(manifestResp.body);
           if (decoded is Map<String, dynamic>) {
-            return _parseManifestJson(decoded, currentVersion);
+            return _parseManifestJson(
+              decoded,
+              currentVersion,
+              platformOverride: platformOverride,
+            );
           }
         }
       } catch (_) {
@@ -195,7 +219,7 @@ Future<AppUpdateInfo?> checkLatestGithubRelease({
           Uri.parse(kGithubLatestReleaseUrl),
           headers: const {
             'Accept': 'application/vnd.github+json',
-            'User-Agent': 'Seporsi-Mini-POS',
+            'User-Agent': 'SakuPOS',
           },
         )
         .timeout(const Duration(seconds: 5));
@@ -205,7 +229,11 @@ Future<AppUpdateInfo?> checkLatestGithubRelease({
     final decoded = jsonDecode(apiResp.body);
     if (decoded is! Map<String, dynamic>) return null;
 
-    return _parseGithubReleaseApiJson(decoded, currentVersion);
+    return _parseGithubReleaseApiJson(
+      decoded,
+      currentVersion,
+      platformOverride: platformOverride,
+    );
   } catch (_) {
     // Offline / Airplane mode / timeout -> silently ignore so POS stays unaffected
     return null;

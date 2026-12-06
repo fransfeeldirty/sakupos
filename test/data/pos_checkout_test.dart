@@ -21,7 +21,7 @@ void main() {
     final discounts = await freshDb.select(freshDb.discounts).get();
 
     expect(users.length, 1);
-    expect(users.single.name, 'Sony Dewantara');
+    expect(users.single.name, 'Admin');
     expect(users.single.role, 'admin');
     expect(users.single.isActive, isTrue);
     expect(categories, isEmpty);
@@ -332,7 +332,7 @@ void main() {
 
     test('BrandSettings parses custom store name, monogram, slug, and invoice prefix', () {
       final defaultBrand = BrandSettings.fromMap(const {});
-      expect(defaultBrand.storeName, 'Kafe Seporsi');
+      expect(defaultBrand.storeName, 'SakuPOS');
       expect(defaultBrand.usesDefaultSeporsiLogo, isTrue);
       expect(defaultBrand.invoicePrefix, 'INV');
 

@@ -221,7 +221,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                       SizedBox(
                                         width: 240,
                                         child: Text(
-                                          exp.note.isEmpty ? '—' : exp.note,
+                                          exp.note.isEmpty ? '-' : exp.note,
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
                                           style: AppTextStyles.body,

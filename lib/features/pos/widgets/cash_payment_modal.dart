@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
@@ -25,9 +26,46 @@ class CashPaymentModal extends ConsumerStatefulWidget {
 }
 
 class _CashPaymentModalState extends ConsumerState<CashPaymentModal> {
+  final FocusNode _focusNode = FocusNode();
   String _rawInput = '';
   bool _submitting = false;
   String? _error;
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent || _submitting) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    final char = event.character;
+    if (char != null && RegExp(r'^[0-9]$').hasMatch(char)) {
+      _appendDigits(char);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.backspace) {
+      _backspace();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.delete) {
+      _setAmount(0);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
+      if (_isSufficient) {
+        _confirm();
+      }
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.escape) {
+      Navigator.of(context).pop();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
 
   int get _cashReceived => int.tryParse(_rawInput) ?? 0;
   int get _changeAmount => _cashReceived - widget.totalAmount;
@@ -287,10 +325,14 @@ class _CashPaymentModalState extends ConsumerState<CashPaymentModal> {
       ],
     );
 
-    return Dialog(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: isWide ? 740 : 460),
-        child: SingleChildScrollView(
+    return Focus(
+      focusNode: _focusNode,
+      autofocus: true,
+      onKeyEvent: _handleKeyEvent,
+      child: Dialog(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: isWide ? 740 : 460),
+          child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -375,6 +417,7 @@ class _CashPaymentModalState extends ConsumerState<CashPaymentModal> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

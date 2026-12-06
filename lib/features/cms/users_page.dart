@@ -6,7 +6,9 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/apk_installer.dart';
 import '../../core/utils/date_formatter.dart';
+import '../../core/utils/issue_reporter.dart';
 import '../../core/utils/platform_file.dart';
 import '../../core/utils/update_checker.dart';
 import '../../core/widgets/confirm_dialog.dart';
@@ -149,6 +151,27 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     if (!ok) return;
     await ref.read(backupRepositoryProvider).clearBrandLogo();
     _showSnack('Logo custom dihapus.');
+  }
+
+  Future<void> _pinHomeShortcut(BrandSettings brand) async {
+    try {
+      final ok = await pinBrandHomeShortcut(
+        label: brand.storeName,
+        iconPath: brand.hasCustomLogo ? brand.logoPath : null,
+      );
+      if (ok) {
+        _showSnack(
+          'Permintaan shortcut "${brand.storeName}" dikirim. Konfirmasi pada dialog beranda Android.',
+        );
+      } else {
+        _showSnack(
+          'Launcher perangkat ini tidak mendukung pembuatan shortcut beranda otomatis.',
+          isError: true,
+        );
+      }
+    } catch (e) {
+      _showSnack('Gagal membuat shortcut beranda: $e', isError: true);
+    }
   }
 
   Future<void> _saveQrisNmid() async {
@@ -432,8 +455,8 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                             )
                           : brand.usesDefaultSeporsiLogo
                               ? Image.asset(
-                                  'assets/images/seporsi_logo.png',
-                                  height: 80,
+                                  'assets/images/sakupos_icon.png',
+                                  height: 76,
                                   fit: BoxFit.contain,
                                 )
                               : Container(
@@ -550,12 +573,25 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                       style: AppTextStyles.numericCaption,
                     ),
                     const SizedBox(height: 14),
-                    TouchButton(
-                      label: 'Simpan Pengaturan Brand',
-                      icon: FontAwesomeIcons.check,
-                      variant: TouchButtonVariant.primary,
-                      loading: _busyBrand,
-                      onPressed: _saveBrandIdentity,
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        TouchButton(
+                          label: 'Simpan Pengaturan Brand',
+                          icon: FontAwesomeIcons.check,
+                          variant: TouchButtonVariant.primary,
+                          loading: _busyBrand,
+                          onPressed: _saveBrandIdentity,
+                        ),
+                        if (supportsHomeShortcut)
+                          TouchButton(
+                            label: 'Shortcut Beranda',
+                            icon: FontAwesomeIcons.plus,
+                            variant: TouchButtonVariant.outline,
+                            onPressed: () => _pinHomeShortcut(brand),
+                          ),
+                      ],
                     ),
                   ],
                 );
@@ -797,6 +833,69 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                         );
                       },
                     ),
+                    const SizedBox(height: 12),
+                    Builder(
+                      builder: (context) {
+                        final updateState = ref.watch(updateControllerProvider);
+                        final size = MediaQuery.sizeOf(context);
+                        final screenLabel =
+                            '${size.width.round()}x${size.height.round()}';
+                        final errCount = AppErrorLog.count;
+                        return Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            TouchButton(
+                              label: errCount > 0
+                                  ? 'Laporkan Bug ($errCount log)'
+                                  : 'Laporkan Bug',
+                              icon: FontAwesomeIcons.triangleExclamation,
+                              variant: TouchButtonVariant.outline,
+                              minHeight: 38,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              onPressed: () async {
+                                final ok = await openGithubIssueReport(
+                                  appVersion: updateState.currentVersion,
+                                  screenSize: screenLabel,
+                                );
+                                if (!ok && context.mounted) {
+                                  _showSnack(
+                                    'Tidak dapat membuka GitHub Issues (pastikan perangkat terhubung internet).',
+                                    isError: true,
+                                  );
+                                }
+                              },
+                            ),
+                            TouchButton(
+                              label: 'Usulkan Fitur',
+                              icon: FontAwesomeIcons.lightbulb,
+                              variant: TouchButtonVariant.subtle,
+                              minHeight: 38,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              onPressed: () async {
+                                final ok = await openGithubIssueReport(
+                                  appVersion: updateState.currentVersion,
+                                  screenSize: screenLabel,
+                                  isFeatureRequest: true,
+                                );
+                                if (!ok && context.mounted) {
+                                  _showSnack(
+                                    'Tidak dapat membuka GitHub Issues (pastikan perangkat terhubung internet).',
+                                    isError: true,
+                                  );
+                                }
+                              },
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ],
                 ),
               );
@@ -949,7 +1048,7 @@ class _UserEditorDialogState extends ConsumerState<_UserEditorDialog> {
               const SizedBox(height: 14),
               Text(
                 isEdit
-                    ? 'PIN Baru (6 Digit — kosongkan jika tidak diubah)'
+                    ? 'PIN Baru (6 Digit - kosongkan jika tidak diubah)'
                     : 'PIN 6 Digit',
                 style: AppTextStyles.captionMedium,
               ),

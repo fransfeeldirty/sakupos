@@ -1,0 +1,53 @@
+name: Laporan Bug (Bug Report)
+description: Laporkan error, crash, atau tampilan yang bermasalah di SakuPOS
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Deskripsi Masalah
+      description: Jelaskan secara singkat bug atau kendala yang terjadi.
+      placeholder: Contoh: Tombol pembayaran tidak merespons saat keranjang berisi paket bundling.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Langkah Reproduksi
+      description: Bagaimana cara memunculkan bug ini?
+      value: |
+        1. Buka menu '...'
+        2. Ketuk tombol '...'
+        3. Muncul error / tampilan bermasalah
+    validations:
+      required: false
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Perangkat / Platform
+      options:
+        - Android Tablet / HP
+        - Windows Desktop
+        - Web Browser (Chrome / Edge)
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Versi SakuPOS
+      placeholder: Contoh: v1.0.6
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log Error / Screenshot (Opsional)
+      description: Tempelkan log error atau seret screenshot ke kotak ini.
+      render: text
+    validations:
+      required: false

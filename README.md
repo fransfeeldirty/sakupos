@@ -1,17 +1,75 @@
-# seporsi_mini_pos
+# SakuPOS - Mini POS & CMS Offline untuk UMKM
 
-A new Flutter project.
+Aplikasi kasir (**Point of Sale**) & manajemen toko (**CMS**) yang dirancang **100% offline-first** menggunakan Flutter & SQLite lokal (Drift). Cocok untuk kedai kopi, warung makan, bakery, maupun toko UMKM yang membutuhkan kasir cepat tanpa ketergantungan internet atau biaya langganan bulanan.
 
-## Getting Started
+## Preview Aplikasi
 
-This project is a starting point for a Flutter application.
+| Layar Kunci PIN (Kasir & Admin) | Kasir Split-View (Dual Pricing & Bundling) |
+| :---: | :---: |
+| ![Layar PIN Lock SakuPOS](docs/screenshots/01_pin_lock.png) | ![Kasir POS SakuPOS](docs/screenshots/02_pos_kasir.png) |
 
-A few resources to get you started if this is your first Flutter project:
+| CMS - Laporan Keuangan & Riwayat Nota | CMS - Custom Branding, QRIS & Backup SQLite |
+| :---: | :---: |
+| ![Laporan Keuangan SakuPOS](docs/screenshots/03_cms_reports.png) | ![Pengaturan Branding SakuPOS](docs/screenshots/04_cms_branding.png) |
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Fitur Utama
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- **100% Offline-First (SQLite Lokal):** Semua data menu, stok, transaksi, pengeluaran, dan laporan tersimpan aman di perangkat (Android Tablet, Windows Desktop, & Web).
+- **Kasir Split-View Landscape:** Katalog menu dengan pencarian, filter kategori, paginasi cepat, keranjang real-time, dan tombol **Dine In / Online** (*Dual Pricing*).
+- **Pembayaran Cash & QRIS Offline:** Numpad layar sentuh + dukungan keyboard fisik desktop, pecahan cepat (`Uang Pas`, `Rp 10.000`, `Rp 20.000`, `Rp 50.000`, `Rp 100.000`), hitung kembalian otomatis, dan tampilan gambar QRIS merchant offline.
+- **Manajemen Stok Atomik & Bundling:** Pemotongan stok produk satuan maupun komponen paket bundling secara atomik (*ACID transaction*) serta dukungan **Void Bill** (otorisasi PIN Admin + opsi kembalikan stok otomatis).
+- **Multi-Brand / White-Label:** Ubah logo, nama toko/aplikasi, tagline, prefix nomor nota, hingga pembuatan **Shortcut Beranda Android** memakai logo & nama usaha sendiri langsung dari menu Pengaturan.
+- **CMS Lengkap (Khusus Admin):**
+  - Kategori & Menu (harga Dine In & Online, stok)
+  - Paket Bundling
+  - Diskon (persen / nominal + izin akses Staff)
+  - Catatan Pengeluaran Harian
+  - Laporan Keuangan (omzet, pengeluaran, laba bersih, breakdown Cash/QRIS & Dine In/Online, export CSV)
+  - Manajemen User & PIN 6 digit (Admin & Staff) + Backup/Restore database `.sqlite`
+
+## Akses Awal (Install Baru)
+
+- **Role:** System Admin (`Admin`)
+- **PIN Default:** `123456` *(segera ubah PIN melalui menu `CMS Admin → User & Pengaturan`)*
+
+## Unduh Rilis Siap Pakai
+
+Rilis resmi **Android APK** & **Windows Desktop (.zip)** tersedia di:
+👉 https://github.com/harismuda/sakupos/releases/latest
+
+## Menjalankan Secara Lokal
+
+Prasyarat: **Flutter 3.47.1** (Dart 3.13.1).
+
+```bash
+# 1. Install dependencies
+flutter pub get
+
+# 2. Jalankan di Chrome (Web)
+flutter run -d chrome
+
+# 3. Jalankan di Windows Desktop (membutuhkan Visual Studio C++ Desktop workload)
+flutter run -d windows
+
+# 4. Jalankan static analysis & seluruh unit/widget test
+flutter analyze
+flutter test
+```
+
+## Tech Stack
+
+- **Framework:** Flutter (`3.47.1`) & Dart (`3.13.1`)
+- **Database Lokal:** Drift (`drift` + `drift_flutter`) SQLite
+- **State Management:** Riverpod (`flutter_riverpod`)
+- **Routing:** GoRouter (`go_router`)
+- **UI & Ikon:** Bundled Poppins Fonts + Font Awesome (`font_awesome_flutter`)
+
+## Dukung Pengembangan SakuPOS
+
+SakuPOS dikembangkan gratis dan open-source untuk membantu UMKM Indonesia. Jika aplikasi ini bermanfaat untuk usaha Anda, Anda bisa mendukung pengembangannya secara sukarela melalui:
+
+- **Saweria (QRIS / GoPay / OVO / DANA / ShopeePay):** https://saweria.co/harisiskandarmuda20
+
+## Lisensi
+
+Proyek ini dirilis dengan lisensi **MIT** - lihat file [LICENSE](LICENSE) untuk detail lengkap.
