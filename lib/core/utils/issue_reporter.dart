@@ -1,9 +1,38 @@
 import 'dart:collection';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 import 'update_checker.dart';
+
+/// Optional free Cloudflare Worker relay URL (`cloudflare-worker/issue-relay.js`).
+/// When configured (e.g. `https://sakupos-issues.<subdomain>.workers.dev`),
+/// users can submit Bug Reports & Feature Requests directly inside SakuPOS
+/// without needing a GitHub account. When empty, falls back to pre-filled GitHub URL.
+const String kIssueRelayEndpoint =
+    'https://sakupos-issues.fox-mulder172.workers.dev';
+
+bool get isIssueRelayConfigured => kIssueRelayEndpoint.trim().isNotEmpty;
+
+class IssueSubmitResult {
+  const IssueSubmitResult({
+    required this.issueNumber,
+    required this.issueUrl,
+  });
+
+  final int issueNumber;
+  final String issueUrl;
+}
+
+class IssueSubmitException implements Exception {
+  const IssueSubmitException(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}
 
 /// Lightweight in-memory record of a locally captured runtime error.
 class AppErrorEntry {
@@ -26,7 +55,7 @@ class AppErrorEntry {
 }
 
 /// Offline-safe local ring buffer storing the latest runtime errors so users
-/// can attach diagnostics cleanly to a pre-filled GitHub Issue when online.
+/// can attach diagnostics cleanly to a GitHub Issue when online.
 class AppErrorLog {
   AppErrorLog._();
 
@@ -53,6 +82,19 @@ class AppErrorLog {
   }
 
   static void clear() => _entries.clear();
+
+  static String formatRecentLogs({int maxChars = 1400}) {
+    if (_entries.isEmpty) return '';
+    final buf = StringBuffer();
+    var chars = 0;
+    for (final entry in _entries.toList().reversed) {
+      final line = entry.toLogLine();
+      if (chars + line.length > maxChars) break;
+      buf.writeln(line);
+      chars += line.length;
+    }
+    return buf.toString().trim();
+  }
 
   /// Installs non-intrusive Flutter & Platform error hooks once at app startup.
   static void installGlobalHandlers() {
@@ -102,44 +144,137 @@ String detectPlatformLabel({TargetPlatform? platformOverride, bool? isWebOverrid
   };
 }
 
-/// Builds a pre-filled GitHub New Issue URL for `harismuda/sakupos` (zero tokens,
-/// zero backend required, 100% free & safe for open-source distribution).
+/// Submits a bug report or feature request directly from SakuPOS through the
+/// free Cloudflare Worker relay (no GitHub account or in-app token needed).
+Future<IssueSubmitResult> submitIssueViaRelay({
+  required String title,
+  required String description,
+  required String appVersion,
+  required String screenSize,
+  String contact = '',
+  bool isFeatureRequest = false,
+  String? endpointOverride,
+  http.Client? client,
+}) async {
+  final endpoint = (endpointOverride ?? kIssueRelayEndpoint).trim();
+  if (endpoint.isEmpty) {
+    throw const IssueSubmitException('Endpoint relay laporan belum dikonfigurasi.');
+  }
+
+  final cleanTitle = title.trim();
+  final cleanDesc = description.trim();
+  if (cleanTitle.length < 3) {
+    throw const IssueSubmitException('Judul laporan minimal 3 karakter.');
+  }
+  if (cleanDesc.length < 5) {
+    throw const IssueSubmitException('Deskripsi laporan minimal 5 karakter.');
+  }
+
+  final ownClient = client == null;
+  final httpClient = client ?? http.Client();
+  try {
+    final resp = await httpClient
+        .post(
+          Uri.parse(endpoint),
+          headers: const {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'type': isFeatureRequest ? 'feature' : 'bug',
+            'title': cleanTitle,
+            'description': cleanDesc,
+            'contact': contact.trim(),
+            'appVersion': appVersion,
+            'platform': detectPlatformLabel(),
+            'screenSize': screenSize,
+            'logs': isFeatureRequest ? '' : AppErrorLog.formatRecentLogs(),
+          }),
+        )
+        .timeout(const Duration(seconds: 15));
+
+    final decoded = jsonDecode(resp.body);
+    if (resp.statusCode == 200 &&
+        decoded is Map<String, dynamic> &&
+        decoded['ok'] == true) {
+      return IssueSubmitResult(
+        issueNumber: (decoded['issueNumber'] as num?)?.toInt() ?? 0,
+        issueUrl: (decoded['issueUrl'] as String?) ?? '',
+      );
+    }
+
+    final serverErr = decoded is Map<String, dynamic>
+        ? (decoded['error'] as String?) ?? 'Gagal mengirim laporan.'
+        : 'Gagal mengirim laporan (HTTP ${resp.statusCode}).';
+    throw IssueSubmitException(serverErr);
+  } on IssueSubmitException {
+    rethrow;
+  } catch (_) {
+    throw const IssueSubmitException(
+      'Gagal terhubung ke server laporan. Pastikan perangkat terhubung ke internet.',
+    );
+  } finally {
+    if (ownClient) {
+      httpClient.close();
+    }
+  }
+}
+
+/// Builds a pre-filled GitHub New Issue URL for `harismuda/sakupos`.
 Uri buildGithubIssueUri({
   required String appVersion,
   required String platformLabel,
   required String screenSize,
+  String? customTitle,
+  String? customDescription,
+  String? contact,
   List<AppErrorEntry>? recentErrors,
   bool isFeatureRequest = false,
 }) {
   final errors = recentErrors ?? AppErrorLog.entries;
+  final titlePrefix = isFeatureRequest ? '[Feature]: ' : '[Bug]: ';
+  final fullTitle =
+      customTitle != null && customTitle.trim().isNotEmpty
+          ? '$titlePrefix${customTitle.trim()}'
+          : titlePrefix;
+
   if (isFeatureRequest) {
-    const body = '### Masalah / Kebutuhan UMKM\n'
-        '<!-- Jelaskan kebutuhan operasional yang ingin dibantu -->\n\n'
-        '### Usulan Fitur\n'
-        '<!-- Jelaskan ide fitur yang Anda harapkan -->\n';
+    final buf = StringBuffer()
+      ..writeln('### Usulan Fitur / Kebutuhan UMKM')
+      ..writeln(
+        customDescription != null && customDescription.trim().isNotEmpty
+            ? customDescription.trim()
+            : '<!-- Jelaskan kebutuhan operasional yang ingin dibantu -->',
+      );
+    if (contact != null && contact.trim().isNotEmpty) {
+      buf
+        ..writeln()
+        ..writeln('**Kontak:** ${contact.trim()}');
+    }
     return Uri.https(
       'github.com',
       '/$kReleaseRepository/issues/new',
       {
         'labels': 'enhancement',
-        'title': '[Feature]: ',
-        'body': body,
+        'title': fullTitle,
+        'body': buf.toString(),
       },
     );
   }
 
   final buf = StringBuffer()
     ..writeln('### Deskripsi Masalah')
-    ..writeln('<!-- Jelaskan kendala/bug yang Anda alami -->')
-    ..writeln()
-    ..writeln('### Langkah Reproduksi')
-    ..writeln('1. ')
-    ..writeln('2. ')
+    ..writeln(
+      customDescription != null && customDescription.trim().isNotEmpty
+          ? customDescription.trim()
+          : '<!-- Jelaskan kendala/bug yang Anda alami -->',
+    )
     ..writeln()
     ..writeln('### Info Perangkat (Otomatis)')
     ..writeln('- **Versi SakuPOS:** v$appVersion')
     ..writeln('- **Platform:** $platformLabel')
     ..writeln('- **Resolusi Layar:** $screenSize');
+
+  if (contact != null && contact.trim().isNotEmpty) {
+    buf.writeln('- **Kontak Pelapor:** ${contact.trim()}');
+  }
 
   if (errors.isNotEmpty) {
     buf
@@ -161,7 +296,7 @@ Uri buildGithubIssueUri({
     '/$kReleaseRepository/issues/new',
     {
       'labels': 'bug',
-      'title': '[Bug]: ',
+      'title': fullTitle,
       'body': buf.toString(),
     },
   );
@@ -170,12 +305,18 @@ Uri buildGithubIssueUri({
 Future<bool> openGithubIssueReport({
   required String appVersion,
   required String screenSize,
+  String? customTitle,
+  String? customDescription,
+  String? contact,
   bool isFeatureRequest = false,
 }) async {
   final uri = buildGithubIssueUri(
     appVersion: appVersion,
     platformLabel: detectPlatformLabel(),
     screenSize: screenSize,
+    customTitle: customTitle,
+    customDescription: customDescription,
+    contact: contact,
     isFeatureRequest: isFeatureRequest,
   );
   return launchUrl(uri, mode: LaunchMode.externalApplication);
