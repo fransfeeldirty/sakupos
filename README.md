@@ -2,6 +2,16 @@
 
 Aplikasi kasir (**Point of Sale**) & manajemen toko (**CMS**) yang dirancang **100% offline-first** menggunakan Flutter & SQLite lokal (Drift). Cocok untuk kedai kopi, warung makan, bakery, maupun toko UMKM yang membutuhkan kasir cepat tanpa ketergantungan internet atau biaya langganan bulanan.
 
+## Preview Aplikasi
+
+| Layar Kunci PIN (Kasir & Admin) | Kasir Split-View (Dual Pricing & Bundling) |
+| :---: | :---: |
+| ![Layar PIN Lock SakuPOS](docs/screenshots/01_pin_lock.png) | ![Kasir POS SakuPOS](docs/screenshots/02_pos_kasir.png) |
+
+| CMS — Laporan Keuangan & Riwayat Nota | CMS — Custom Branding, QRIS & Backup SQLite |
+| :---: | :---: |
+| ![Laporan Keuangan SakuPOS](docs/screenshots/03_cms_reports.png) | ![Pengaturan Branding SakuPOS](docs/screenshots/04_cms_branding.png) |
+
 ## Fitur Utama
 
 - **100% Offline-First (SQLite Lokal):** Semua data menu, stok, transaksi, pengeluaran, dan laporan tersimpan aman di perangkat (Android Tablet, Windows Desktop, & Web).
