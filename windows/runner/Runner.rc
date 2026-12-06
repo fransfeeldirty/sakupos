@@ -92,9 +92,9 @@ BEGIN
             VALUE "CompanyName", "SakuPOS" "\0"
             VALUE "FileDescription", "SakuPOS - Mini POS & CMS" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "seporsi_mini_pos" "\0"
+            VALUE "InternalName", "SakuPOS" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 SakuPOS. All rights reserved." "\0"
-            VALUE "OriginalFilename", "seporsi_mini_pos.exe" "\0"
+            VALUE "OriginalFilename", "SakuPOS.exe" "\0"
             VALUE "ProductName", "SakuPOS" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
