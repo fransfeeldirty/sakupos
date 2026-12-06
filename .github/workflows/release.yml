@@ -264,7 +264,7 @@ jobs:
             echo ""
             echo "### Cara Update / Instal:"
             echo "- **Tablet/HP Android:** Unduh \`${APK_NAME}\` lalu instal langsung (data SQLite lokal tetap aman)."
-            echo "- **Windows Desktop (x64):** Unduh \`${WIN_NAME}\`, ekstrak folder-nya, lalu jalankan \`seporsi_mini_pos.exe\` (data SQLite tersimpan aman di folder Documents)."
+            echo "- **Windows Desktop (x64):** Unduh \`${WIN_NAME}\`, ekstrak folder-nya, lalu jalankan \`SakuPOS.exe\` (data SQLite tersimpan aman di folder Documents)."
           } > release_notes.md
 
           PUBLISHED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
