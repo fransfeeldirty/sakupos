@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/apk_installer.dart';
 import '../../core/utils/date_formatter.dart';
+import '../../core/utils/issue_reporter.dart';
 import '../../core/utils/platform_file.dart';
 import '../../core/utils/update_checker.dart';
 import '../../core/widgets/confirm_dialog.dart';
@@ -824,6 +825,69 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                 } else {
                                   _showSnack(
                                     'Aplikasi sudah menggunakan versi terbaru (v${ref.read(updateControllerProvider).currentVersion}) atau perangkat sedang offline.',
+                                  );
+                                }
+                              },
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    Builder(
+                      builder: (context) {
+                        final updateState = ref.watch(updateControllerProvider);
+                        final size = MediaQuery.sizeOf(context);
+                        final screenLabel =
+                            '${size.width.round()}x${size.height.round()}';
+                        final errCount = AppErrorLog.count;
+                        return Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            TouchButton(
+                              label: errCount > 0
+                                  ? 'Laporkan Bug ($errCount log)'
+                                  : 'Laporkan Bug',
+                              icon: FontAwesomeIcons.triangleExclamation,
+                              variant: TouchButtonVariant.outline,
+                              minHeight: 38,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              onPressed: () async {
+                                final ok = await openGithubIssueReport(
+                                  appVersion: updateState.currentVersion,
+                                  screenSize: screenLabel,
+                                );
+                                if (!ok && context.mounted) {
+                                  _showSnack(
+                                    'Tidak dapat membuka GitHub Issues (pastikan perangkat terhubung internet).',
+                                    isError: true,
+                                  );
+                                }
+                              },
+                            ),
+                            TouchButton(
+                              label: 'Usulkan Fitur',
+                              icon: FontAwesomeIcons.lightbulb,
+                              variant: TouchButtonVariant.subtle,
+                              minHeight: 38,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              onPressed: () async {
+                                final ok = await openGithubIssueReport(
+                                  appVersion: updateState.currentVersion,
+                                  screenSize: screenLabel,
+                                  isFeatureRequest: true,
+                                );
+                                if (!ok && context.mounted) {
+                                  _showSnack(
+                                    'Tidak dapat membuka GitHub Issues (pastikan perangkat terhubung internet).',
+                                    isError: true,
                                   );
                                 }
                               },

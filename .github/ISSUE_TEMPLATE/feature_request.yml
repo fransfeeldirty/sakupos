@@ -1,0 +1,21 @@
+name: Usulan Fitur (Feature Request)
+description: Ajukan ide fitur baru untuk membantu operasional UMKM di SakuPOS
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Masalah / Kebutuhan UMKM
+      description: Jelaskan kebutuhan operasional kasir atau manajemen toko yang ingin dibantu.
+      placeholder: Contoh: Kasir butuh fitur buka & tutup shift untuk menghitung selisih uang di laci.
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Usulan Solusi
+      description: Gambarkan alur singkat fitur yang Anda harapkan.
+    validations:
+      required: false
