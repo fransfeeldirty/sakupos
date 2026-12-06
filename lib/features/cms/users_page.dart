@@ -12,6 +12,7 @@ import '../../core/utils/issue_reporter.dart';
 import '../../core/utils/platform_file.dart';
 import '../../core/utils/update_checker.dart';
 import '../../core/widgets/confirm_dialog.dart';
+import '../../core/widgets/issue_report_modal.dart';
 import '../../core/widgets/status_pill.dart';
 import '../../core/widgets/touch_button.dart';
 import '../../core/widgets/update_banner.dart';
@@ -837,9 +838,6 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                     Builder(
                       builder: (context) {
                         final updateState = ref.watch(updateControllerProvider);
-                        final size = MediaQuery.sizeOf(context);
-                        final screenLabel =
-                            '${size.width.round()}x${size.height.round()}';
                         final errCount = AppErrorLog.count;
                         return Wrap(
                           spacing: 8,
@@ -856,18 +854,11 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                 horizontal: 12,
                                 vertical: 6,
                               ),
-                              onPressed: () async {
-                                final ok = await openGithubIssueReport(
-                                  appVersion: updateState.currentVersion,
-                                  screenSize: screenLabel,
-                                );
-                                if (!ok && context.mounted) {
-                                  _showSnack(
-                                    'Tidak dapat membuka GitHub Issues (pastikan perangkat terhubung internet).',
-                                    isError: true,
-                                  );
-                                }
-                              },
+                              onPressed: () => showIssueReportModal(
+                                context,
+                                appVersion: updateState.currentVersion,
+                                initialIsFeature: false,
+                              ),
                             ),
                             TouchButton(
                               label: 'Usulkan Fitur',
@@ -878,19 +869,11 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                 horizontal: 12,
                                 vertical: 6,
                               ),
-                              onPressed: () async {
-                                final ok = await openGithubIssueReport(
-                                  appVersion: updateState.currentVersion,
-                                  screenSize: screenLabel,
-                                  isFeatureRequest: true,
-                                );
-                                if (!ok && context.mounted) {
-                                  _showSnack(
-                                    'Tidak dapat membuka GitHub Issues (pastikan perangkat terhubung internet).',
-                                    isError: true,
-                                  );
-                                }
-                              },
+                              onPressed: () => showIssueReportModal(
+                                context,
+                                appVersion: updateState.currentVersion,
+                                initialIsFeature: true,
+                              ),
                             ),
                           ],
                         );
