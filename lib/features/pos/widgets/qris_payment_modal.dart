@@ -29,7 +29,7 @@ class QrisPaymentModal extends ConsumerStatefulWidget {
 
 class _QrisPaymentModalState extends ConsumerState<QrisPaymentModal> {
   String _invoicePreview = '...';
-  String _storeName = 'Kafe Seporsi';
+  String _storeName = 'SakuPOS';
   String _qrisNmid = '';
   String _qrisPath = '';
   bool _submitting = false;
@@ -46,14 +46,14 @@ class _QrisPaymentModalState extends ConsumerState<QrisPaymentModal> {
     final backupRepo = ref.read(backupRepositoryProvider);
     final invoice = await posRepo.previewNextInvoiceNo();
     final store =
-        await backupRepo.getSetting('store_name', fallback: 'Kafe Seporsi');
+        await backupRepo.getSetting('store_name', fallback: 'SakuPOS');
     final nmid = await backupRepo.getSetting('qris_nmid');
     final qrPath = await backupRepo.getSetting('qris_image_path');
 
     if (!mounted) return;
     setState(() {
       _invoicePreview = invoice;
-      _storeName = store.isEmpty ? 'Kafe Seporsi' : store;
+      _storeName = store.isEmpty ? 'SakuPOS' : store;
       _qrisNmid = nmid;
       _qrisPath = qrPath;
     });

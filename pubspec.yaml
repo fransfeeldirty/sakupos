@@ -72,8 +72,8 @@ flutter:
 
   assets:
     - assets/images/qris_placeholder.png
-    - assets/images/seporsi_logo.png
-    - assets/images/seporsi_icon.png
+    - assets/images/sakupos_logo.png
+    - assets/images/sakupos_icon.png
 
   fonts:
     - family: Poppins

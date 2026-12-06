@@ -29,9 +29,9 @@ void main() {
             'version': '1.0.3',
             'tag': 'v1.0.3',
             'apk_url':
-                'https://github.com/harismuda/seporsi-pos-releases/releases/download/v1.0.3/seporsi-mini-pos-v1.0.3.apk',
+                'https://github.com/harismuda/sakupos/releases/download/v1.0.3/sakupos-v1.0.3.apk',
             'release_url':
-                'https://github.com/harismuda/seporsi-pos-releases/releases/tag/v1.0.3',
+                'https://github.com/harismuda/sakupos/releases/tag/v1.0.3',
             'notes': '- Bersihkan seed awal hanya 1 superadmin',
             'published_at': '2026-12-04T15:00:00Z',
           }),
@@ -50,7 +50,7 @@ void main() {
       expect(info!.currentVersion, '1.0.0');
       expect(info.latestVersion, '1.0.3');
       expect(info.tagName, 'v1.0.3');
-      expect(info.downloadUrl, endsWith('seporsi-mini-pos-v1.0.3.apk'));
+      expect(info.downloadUrl, endsWith('sakupos-v1.0.3.apk'));
     });
 
     test('selects Windows ZIP URL from version.json when running on Windows Desktop', () async {
@@ -61,11 +61,11 @@ void main() {
             'version': '1.0.6',
             'tag': 'v1.0.6',
             'apk_url':
-                'https://github.com/harismuda/seporsi-pos-releases/releases/download/v1.0.6/seporsi-mini-pos-v1.0.6.apk',
+                'https://github.com/harismuda/sakupos/releases/download/v1.0.6/sakupos-v1.0.6.apk',
             'windows_url':
-                'https://github.com/harismuda/seporsi-pos-releases/releases/download/v1.0.6/seporsi-mini-pos-v1.0.6-windows-x64.zip',
+                'https://github.com/harismuda/sakupos/releases/download/v1.0.6/sakupos-v1.0.6-windows-x64.zip',
             'release_url':
-                'https://github.com/harismuda/seporsi-pos-releases/releases/tag/v1.0.6',
+                'https://github.com/harismuda/sakupos/releases/tag/v1.0.6',
             'notes': '- Dukungan Windows Desktop',
           }),
           200,
@@ -80,7 +80,7 @@ void main() {
       );
 
       expect(info, isNotNull);
-      expect(info!.downloadUrl, endsWith('seporsi-mini-pos-v1.0.6-windows-x64.zip'));
+      expect(info!.downloadUrl, endsWith('sakupos-v1.0.6-windows-x64.zip'));
     });
 
     test('falls back to GitHub Releases API when version.json is missing', () async {
@@ -93,14 +93,14 @@ void main() {
           jsonEncode({
             'tag_name': 'v1.0.2',
             'html_url':
-                'https://github.com/harismuda/seporsi-pos-releases/releases/tag/v1.0.2',
+                'https://github.com/harismuda/sakupos/releases/tag/v1.0.2',
             'body': '- Perbaikan tampilan tabel CMS',
             'published_at': '2026-12-04T10:30:00Z',
             'assets': [
               {
-                'name': 'seporsi-mini-pos-v1.0.2.apk',
+                'name': 'sakupos-v1.0.2.apk',
                 'browser_download_url':
-                    'https://github.com/harismuda/seporsi-pos-releases/releases/download/v1.0.2/seporsi-mini-pos-v1.0.2.apk',
+                    'https://github.com/harismuda/sakupos/releases/download/v1.0.2/sakupos-v1.0.2.apk',
               },
             ],
           }),

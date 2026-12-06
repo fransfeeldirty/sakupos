@@ -14,7 +14,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  RELEASE_REPO: harismuda/seporsi-pos-releases
+  PRIMARY_RELEASE_REPO: harismuda/sakupos
+  LEGACY_RELEASE_REPO: harismuda/seporsi-pos-releases
 
 jobs:
   verify:
@@ -49,7 +50,7 @@ jobs:
       tag: ${{ steps.version.outputs.tag }}
       build_number: ${{ steps.version.outputs.build_number }}
     steps:
-      - name: Checkout private source repository
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -60,10 +61,14 @@ jobs:
         run: |
           PUBSPEC_VER=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)
 
-          # Read existing release tags from the public distribution repository
-          LATEST_TAG=$(git ls-remote --tags "https://github.com/${RELEASE_REPO}.git" 'refs/tags/v*.*.*' \
-            | awk '{print $2}' \
-            | sed 's|refs/tags/||; s|\^{}$||' \
+          # Read existing release tags from both primary repo and legacy bridge repo
+          PRIMARY_TAGS=$(git ls-remote --tags "https://github.com/${PRIMARY_RELEASE_REPO}.git" 'refs/tags/v*.*.*' 2>/dev/null \
+            | awk '{print $2}' | sed 's|refs/tags/||; s|\^{}$||' || true)
+          LEGACY_TAGS=$(git ls-remote --tags "https://github.com/${LEGACY_RELEASE_REPO}.git" 'refs/tags/v*.*.*' 2>/dev/null \
+            | awk '{print $2}' | sed 's|refs/tags/||; s|\^{}$||' || true)
+
+          LATEST_TAG=$(printf '%s\n%s\n' "$PRIMARY_TAGS" "$LEGACY_TAGS" \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' \
             | sort -V \
             | tail -n 1 || true)
 
@@ -107,7 +112,7 @@ jobs:
             exit 1
           fi
 
-      - name: Checkout private source repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Java 17
@@ -154,7 +159,7 @@ jobs:
           REL_TAG: ${{ needs.compute-version.outputs.tag }}
         run: |
           mkdir -p dist-android
-          cp build/app/outputs/flutter-apk/app-release.apk "dist-android/seporsi-mini-pos-${REL_TAG}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "dist-android/sakupos-${REL_TAG}.apk"
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
@@ -168,7 +173,7 @@ jobs:
     needs: compute-version
     runs-on: windows-latest
     steps:
-      - name: Checkout private source repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Flutter
@@ -196,7 +201,7 @@ jobs:
         env:
           REL_TAG: ${{ needs.compute-version.outputs.tag }}
         run: |
-          $folderName = "seporsi-mini-pos-$env:REL_TAG-windows-x64"
+          $folderName = "sakupos-$env:REL_TAG-windows-x64"
           $stageDir = Join-Path "dist-windows-stage" $folderName
           New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
           New-Item -ItemType Directory -Force -Path "dist-windows" | Out-Null
@@ -213,22 +218,14 @@ jobs:
           if-no-files-found: error
 
   publish-release:
-    name: Publish Release (Android + Windows)
+    name: Publish Release (Primary + Legacy Bridge)
     if: github.ref == 'refs/heads/main'
     needs: [compute-version, build-android, build-windows]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - name: Verify release push token is configured
-        shell: bash
-        env:
-          RELEASES_TOKEN: ${{ secrets.RELEASES_PUSH_TOKEN }}
-        run: |
-          if [ -z "$RELEASES_TOKEN" ]; then
-            echo "::error::Secret RELEASES_PUSH_TOKEN belum diset! Buat Fine-Grained PAT (Contents: Read & Write khusus repo harismuda/seporsi-pos-releases) lalu tambahkan di Settings -> Secrets and variables -> Actions."
-            exit 1
-          fi
-
-      - name: Checkout private source repository
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -245,27 +242,28 @@ jobs:
           name: windows-zip
           path: release-assets
 
-      - name: Prepare changelog and version.json manifest
+      - name: Prepare changelog and version.json manifests
         shell: bash
         env:
           REL_VERSION: ${{ needs.compute-version.outputs.version }}
           REL_TAG: ${{ needs.compute-version.outputs.tag }}
         run: |
-          APK_NAME="seporsi-mini-pos-${REL_TAG}.apk"
-          WIN_NAME="seporsi-mini-pos-${REL_TAG}-windows-x64.zip"
+          APK_NAME="sakupos-${REL_TAG}.apk"
+          WIN_NAME="sakupos-${REL_TAG}-windows-x64.zip"
 
           ls -lh "release-assets/${APK_NAME}" "release-assets/${WIN_NAME}"
+          mkdir -p release-assets/primary release-assets/legacy
 
           COMMITS=$(git log -n 8 --pretty=format:"- %s (%h)" --no-merges)
 
           {
-            echo "## Kafe Seporsi Mini POS & CMS — ${REL_TAG}"
+            echo "## SakuPOS — Mini POS & CMS ${REL_TAG}"
             echo ""
             echo "### Perubahan terbaru:"
             echo "${COMMITS}"
             echo ""
             echo "### Cara Update / Instal:"
-            echo "- **Tablet Android:** Unduh \`${APK_NAME}\` lalu instal langsung (data SQLite lokal tetap aman)."
+            echo "- **Tablet/HP Android:** Unduh \`${APK_NAME}\` lalu instal langsung (data SQLite lokal tetap aman)."
             echo "- **Windows Desktop (x64):** Unduh \`${WIN_NAME}\`, ekstrak folder-nya, lalu jalankan \`seporsi_mini_pos.exe\` (data SQLite tersimpan aman di folder Documents)."
           } > release_notes.md
 
@@ -275,7 +273,6 @@ jobs:
           python3 - <<'EOF'
           import json, os
 
-          repo = os.environ["RELEASE_REPO"]
           ver = os.environ["REL_VERSION"]
           tag = os.environ["REL_TAG"]
           apk = os.environ["APK_NAME"]
@@ -283,49 +280,66 @@ jobs:
           commits = os.environ["COMMITS"]
           published_at = os.environ["PUBLISHED_AT"]
 
-          manifest = {
-              "version": ver,
-              "tag": tag,
-              "apk_name": apk,
-              "apk_url": f"https://github.com/{repo}/releases/download/{tag}/{apk}",
-              "windows_name": win,
-              "windows_url": f"https://github.com/{repo}/releases/download/{tag}/{win}",
-              "release_url": f"https://github.com/{repo}/releases/tag/{tag}",
-              "notes": commits,
-              "published_at": published_at,
-          }
-          with open("release-assets/version.json", "w", encoding="utf-8") as f:
-              json.dump(manifest, f, ensure_ascii=False, indent=2)
+          def write_manifest(repo, path):
+              manifest = {
+                  "version": ver,
+                  "tag": tag,
+                  "apk_name": apk,
+                  "apk_url": f"https://github.com/{repo}/releases/download/{tag}/{apk}",
+                  "windows_name": win,
+                  "windows_url": f"https://github.com/{repo}/releases/download/{tag}/{win}",
+                  "release_url": f"https://github.com/{repo}/releases/tag/{tag}",
+                  "notes": commits,
+                  "published_at": published_at,
+              }
+              with open(path, "w", encoding="utf-8") as f:
+                  json.dump(manifest, f, ensure_ascii=False, indent=2)
+
+          write_manifest(os.environ["PRIMARY_RELEASE_REPO"], "release-assets/primary/version.json")
+          write_manifest(os.environ["LEGACY_RELEASE_REPO"], "release-assets/legacy/version.json")
           EOF
 
-      - name: Ensure distribution repository is initialized
-        shell: bash
-        env:
-          RELEASES_TOKEN: ${{ secrets.RELEASES_PUSH_TOKEN }}
-        run: |
-          if [ -z "$(git ls-remote --heads "https://x-access-token:${RELEASES_TOKEN}@github.com/${RELEASE_REPO}.git")" ]; then
-            TMP_DIR=$(mktemp -d)
-            cd "$TMP_DIR"
-            git init -b main
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            printf "# Kafe Seporsi — Mini POS & CMS Releases\n\nPublic distribution channel for Kafe Seporsi POS Android & Windows releases.\n" > README.md
-            git add README.md
-            git commit -m "chore: initialize releases distribution repository"
-            git push "https://x-access-token:${RELEASES_TOKEN}@github.com/${RELEASE_REPO}.git" main
-          fi
-
-      - name: Publish Release to public distribution repository
+      - name: Publish Release to primary open-source repository (sakupos)
         uses: softprops/action-gh-release@v2
         with:
-          repository: ${{ env.RELEASE_REPO }}
-          token: ${{ secrets.RELEASES_PUSH_TOKEN }}
+          repository: ${{ env.PRIMARY_RELEASE_REPO }}
+          token: ${{ secrets.GITHUB_TOKEN }}
           target_commitish: main
           tag_name: ${{ needs.compute-version.outputs.tag }}
-          name: "Kafe Seporsi POS ${{ needs.compute-version.outputs.tag }}"
+          name: "SakuPOS ${{ needs.compute-version.outputs.tag }}"
           body_path: release_notes.md
           make_latest: true
           files: |
             release-assets/*.apk
             release-assets/*.zip
-            release-assets/version.json
+            release-assets/primary/version.json
+
+      - name: Check if legacy bridge repository is still active
+        id: legacy_check
+        shell: bash
+        env:
+          RELEASES_TOKEN: ${{ secrets.RELEASES_PUSH_TOKEN }}
+        run: |
+          if [ -n "$RELEASES_TOKEN" ] && git ls-remote "https://x-access-token:${RELEASES_TOKEN}@github.com/${LEGACY_RELEASE_REPO}.git" >/dev/null 2>&1; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "Legacy bridge repo ${LEGACY_RELEASE_REPO} is active; mirroring release for seamless v1.0.5 -> ${REL_TAG} update."
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Legacy bridge repo not configured or removed; skipping mirror."
+          fi
+
+      - name: Mirror Release to legacy bridge repository (for existing v1.0.5 devices)
+        if: steps.legacy_check.outputs.enabled == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: ${{ env.LEGACY_RELEASE_REPO }}
+          token: ${{ secrets.RELEASES_PUSH_TOKEN }}
+          target_commitish: main
+          tag_name: ${{ needs.compute-version.outputs.tag }}
+          name: "SakuPOS ${{ needs.compute-version.outputs.tag }}"
+          body_path: release_notes.md
+          make_latest: true
+          files: |
+            release-assets/*.apk
+            release-assets/*.zip
+            release-assets/legacy/version.json

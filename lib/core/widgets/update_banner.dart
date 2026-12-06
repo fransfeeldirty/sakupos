@@ -283,7 +283,7 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> {
                       ),
                     ),
                     child: Text(
-                      'File pembaruan sudah selesai diunduh. Aktifkan izin "Izinkan dari sumber ini" untuk Kafe Seporsi POS pada pengaturan Android yang terbuka, lalu ketuk Pasang Sekarang.',
+                      'File pembaruan sudah selesai diunduh. Aktifkan izin "Izinkan dari sumber ini" untuk SakuPOS pada pengaturan Android yang terbuka, lalu ketuk Pasang Sekarang.',
                       style: AppTextStyles.captionMedium.copyWith(
                         color: AppColors.warning,
                       ),

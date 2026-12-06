@@ -6,6 +6,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/apk_installer.dart';
 import '../../core/utils/date_formatter.dart';
 import '../../core/utils/platform_file.dart';
 import '../../core/utils/update_checker.dart';
@@ -149,6 +150,27 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     if (!ok) return;
     await ref.read(backupRepositoryProvider).clearBrandLogo();
     _showSnack('Logo custom dihapus.');
+  }
+
+  Future<void> _pinHomeShortcut(BrandSettings brand) async {
+    try {
+      final ok = await pinBrandHomeShortcut(
+        label: brand.storeName,
+        iconPath: brand.hasCustomLogo ? brand.logoPath : null,
+      );
+      if (ok) {
+        _showSnack(
+          'Permintaan shortcut "${brand.storeName}" dikirim. Konfirmasi pada dialog beranda Android.',
+        );
+      } else {
+        _showSnack(
+          'Launcher perangkat ini tidak mendukung pembuatan shortcut beranda otomatis.',
+          isError: true,
+        );
+      }
+    } catch (e) {
+      _showSnack('Gagal membuat shortcut beranda: $e', isError: true);
+    }
   }
 
   Future<void> _saveQrisNmid() async {
@@ -432,8 +454,8 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                             )
                           : brand.usesDefaultSeporsiLogo
                               ? Image.asset(
-                                  'assets/images/seporsi_logo.png',
-                                  height: 80,
+                                  'assets/images/sakupos_icon.png',
+                                  height: 76,
                                   fit: BoxFit.contain,
                                 )
                               : Container(
@@ -550,12 +572,25 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                       style: AppTextStyles.numericCaption,
                     ),
                     const SizedBox(height: 14),
-                    TouchButton(
-                      label: 'Simpan Pengaturan Brand',
-                      icon: FontAwesomeIcons.check,
-                      variant: TouchButtonVariant.primary,
-                      loading: _busyBrand,
-                      onPressed: _saveBrandIdentity,
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        TouchButton(
+                          label: 'Simpan Pengaturan Brand',
+                          icon: FontAwesomeIcons.check,
+                          variant: TouchButtonVariant.primary,
+                          loading: _busyBrand,
+                          onPressed: _saveBrandIdentity,
+                        ),
+                        if (supportsHomeShortcut)
+                          TouchButton(
+                            label: 'Shortcut Beranda',
+                            icon: FontAwesomeIcons.plus,
+                            variant: TouchButtonVariant.outline,
+                            onPressed: () => _pinHomeShortcut(brand),
+                          ),
+                      ],
                     ),
                   ],
                 );

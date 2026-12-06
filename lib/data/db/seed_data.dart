@@ -14,7 +14,7 @@ Future<void> seedInitialData(AppDatabase db) async {
     final adminSalt = PinHasher.generateSalt();
     await db.into(db.users).insert(
           UsersCompanion.insert(
-            name: 'Sony Dewantara',
+            name: 'Admin',
             role: 'admin',
             pinSalt: adminSalt,
             pinHash: PinHasher.hashPin('123456', adminSalt),
@@ -27,7 +27,7 @@ Future<void> seedInitialData(AppDatabase db) async {
       batch.insertAll(
         db.appSettings,
         [
-          AppSettingsCompanion.insert(key: 'store_name', value: 'Kafe Seporsi'),
+          AppSettingsCompanion.insert(key: 'store_name', value: 'SakuPOS'),
           AppSettingsCompanion.insert(
             key: 'store_tagline',
             value: 'Mini POS & CMS',

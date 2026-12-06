@@ -1,4 +1,5 @@
 bool get supportsInAppApkInstall => false;
+bool get supportsHomeShortcut => false;
 
 class DownloadCancelledException implements Exception {
   const DownloadCancelledException();
@@ -26,4 +27,11 @@ Future<String> downloadApkFile({
 
 Future<ApkInstallResult> triggerNativeApkInstall(String filePath) async {
   throw UnsupportedError('Instalasi APK langsung hanya tersedia di Android.');
+}
+
+Future<bool> pinBrandHomeShortcut({
+  required String label,
+  String? iconPath,
+}) async {
+  return false;
 }

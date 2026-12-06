@@ -10,6 +10,7 @@ const MethodChannel _updaterChannel =
     MethodChannel('com.seporsi.seporsi_mini_pos/updater');
 
 bool get supportsInAppApkInstall => Platform.isAndroid;
+bool get supportsHomeShortcut => Platform.isAndroid;
 
 class DownloadCancelledException implements Exception {
   const DownloadCancelledException();
@@ -129,4 +130,21 @@ Future<ApkInstallResult> triggerNativeApkInstall(String filePath) async {
     return ApkInstallResult.permissionRequired;
   }
   return ApkInstallResult.started;
+}
+
+/// Requests Android launcher to pin a Home Screen shortcut with the user's
+/// custom brand name and uploaded logo (Android 8.0+ / API 26+).
+Future<bool> pinBrandHomeShortcut({
+  required String label,
+  String? iconPath,
+}) async {
+  if (!Platform.isAndroid) return false;
+  final res = await _updaterChannel.invokeMethod<String>(
+    'pinHomeShortcut',
+    {
+      'label': label,
+      'iconPath': iconPath ?? '',
+    },
+  );
+  return res == 'requested';
 }

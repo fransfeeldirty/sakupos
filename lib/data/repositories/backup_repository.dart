@@ -8,7 +8,7 @@ import '../../core/utils/platform_file.dart';
 import '../db/app_database.dart';
 import 'finance_repository.dart';
 
-const String kDefaultStoreName = 'Kafe Seporsi';
+const String kDefaultStoreName = 'SakuPOS';
 const String kDefaultStoreTagline = 'Mini POS & CMS';
 const String kDefaultInvoicePrefix = 'INV';
 
@@ -31,7 +31,7 @@ class BrandSettings {
 
   bool get hasCustomLogo => hasValidLocalImage(logoPath);
 
-  /// True when still using the built-in default Kafe Seporsi branding without custom logo.
+  /// True when still using the built-in default SakuPOS branding without custom logo.
   bool get usesDefaultSeporsiLogo =>
       !hasCustomLogo &&
       storeName.trim().toLowerCase() == kDefaultStoreName.toLowerCase();

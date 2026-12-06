@@ -5,9 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 
-/// Public distribution repository holding ONLY release `.apk` and `version.json`
-/// (main source code repository remains 100% Private).
-const String kReleaseRepository = 'harismuda/seporsi-pos-releases';
+/// Primary public repository holding release `.apk`, Windows `.zip`, and `version.json`.
+const String kReleaseRepository = 'harismuda/sakupos';
 const String kReleaseManifestUrl =
     'https://github.com/$kReleaseRepository/releases/latest/download/version.json';
 const String kGithubLatestReleaseUrl =
@@ -169,7 +168,7 @@ AppUpdateInfo? _parseGithubReleaseApiJson(
   );
 }
 
-/// Checks `harismuda/seporsi-pos-releases` for a newer version.
+/// Checks `harismuda/sakupos` for a newer version.
 /// - On native Android/Windows: fetches static `version.json` asset first (zero API rate limit!),
 ///   falling back to GitHub Releases API if unavailable.
 /// - On Web: uses CORS-enabled GitHub Releases API directly.
@@ -195,7 +194,7 @@ Future<AppUpdateInfo?> checkLatestGithubRelease({
         final manifestResp = await httpClient
             .get(
               Uri.parse(kReleaseManifestUrl),
-              headers: const {'User-Agent': 'Seporsi-Mini-POS'},
+              headers: const {'User-Agent': 'SakuPOS'},
             )
             .timeout(const Duration(seconds: 5));
 
@@ -220,7 +219,7 @@ Future<AppUpdateInfo?> checkLatestGithubRelease({
           Uri.parse(kGithubLatestReleaseUrl),
           headers: const {
             'Accept': 'application/vnd.github+json',
-            'User-Agent': 'Seporsi-Mini-POS',
+            'User-Agent': 'SakuPOS',
           },
         )
         .timeout(const Duration(seconds: 5));
