@@ -64,6 +64,12 @@ flutter test
 - **Routing:** GoRouter (`go_router`)
 - **UI & Ikon:** Bundled Poppins Fonts + Font Awesome (`font_awesome_flutter`)
 
+## Dukung Pengembangan SakuPOS
+
+SakuPOS dikembangkan gratis dan open-source untuk membantu UMKM Indonesia. Jika aplikasi ini bermanfaat untuk usaha Anda, Anda bisa mendukung pengembangannya secara sukarela melalui:
+
+- **Saweria (QRIS / GoPay / OVO / DANA / ShopeePay):** https://saweria.co/harisiskandarmuda20
+
 ## Lisensi
 
 Proyek ini dirilis dengan lisensi **MIT** - lihat file [LICENSE](LICENSE) untuk detail lengkap.
