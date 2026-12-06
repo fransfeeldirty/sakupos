@@ -177,7 +177,7 @@ void main() {
     await tester.tap(find.text('Online'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Mode Online aktif — menampilkan tarif harga Online'),
+      find.text('Mode Online aktif - menampilkan tarif harga Online'),
       findsOneWidget,
     );
 

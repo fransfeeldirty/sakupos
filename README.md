@@ -1,4 +1,4 @@
-# SakuPOS — Mini POS & CMS Offline untuk UMKM
+# SakuPOS - Mini POS & CMS Offline untuk UMKM
 
 Aplikasi kasir (**Point of Sale**) & manajemen toko (**CMS**) yang dirancang **100% offline-first** menggunakan Flutter & SQLite lokal (Drift). Cocok untuk kedai kopi, warung makan, bakery, maupun toko UMKM yang membutuhkan kasir cepat tanpa ketergantungan internet atau biaya langganan bulanan.
 
@@ -8,7 +8,7 @@ Aplikasi kasir (**Point of Sale**) & manajemen toko (**CMS**) yang dirancang **1
 | :---: | :---: |
 | ![Layar PIN Lock SakuPOS](docs/screenshots/01_pin_lock.png) | ![Kasir POS SakuPOS](docs/screenshots/02_pos_kasir.png) |
 
-| CMS — Laporan Keuangan & Riwayat Nota | CMS — Custom Branding, QRIS & Backup SQLite |
+| CMS - Laporan Keuangan & Riwayat Nota | CMS - Custom Branding, QRIS & Backup SQLite |
 | :---: | :---: |
 | ![Laporan Keuangan SakuPOS](docs/screenshots/03_cms_reports.png) | ![Pengaturan Branding SakuPOS](docs/screenshots/04_cms_branding.png) |
 
@@ -66,4 +66,4 @@ flutter test
 
 ## Lisensi
 
-Proyek ini dirilis dengan lisensi **MIT** — lihat file [LICENSE](LICENSE) untuk detail lengkap.
+Proyek ini dirilis dengan lisensi **MIT** - lihat file [LICENSE](LICENSE) untuk detail lengkap.

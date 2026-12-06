@@ -1048,7 +1048,7 @@ class _UserEditorDialogState extends ConsumerState<_UserEditorDialog> {
               const SizedBox(height: 14),
               Text(
                 isEdit
-                    ? 'PIN Baru (6 Digit — kosongkan jika tidak diubah)'
+                    ? 'PIN Baru (6 Digit - kosongkan jika tidak diubah)'
                     : 'PIN 6 Digit',
                 style: AppTextStyles.captionMedium,
               ),

@@ -106,7 +106,7 @@ class SeporsiApp extends ConsumerWidget {
     final router = ref.watch(_routerProvider);
     final brandAsync = ref.watch(brandSettingsProvider);
     final brand = brandAsync.value ?? const BrandSettings();
-    final appTitle = '${brand.storeName} — ${brand.storeTagline}';
+    final appTitle = '${brand.storeName} - ${brand.storeTagline}';
 
     if (brandAsync.hasValue) {
       updateBrowserBranding(

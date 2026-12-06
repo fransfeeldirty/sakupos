@@ -257,7 +257,7 @@ jobs:
           COMMITS=$(git log -n 8 --pretty=format:"- %s (%h)" --no-merges)
 
           {
-            echo "## SakuPOS — Mini POS & CMS ${REL_TAG}"
+            echo "## SakuPOS - Mini POS & CMS ${REL_TAG}"
             echo ""
             echo "### Perubahan terbaru:"
             echo "${COMMITS}"
