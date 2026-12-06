@@ -6,6 +6,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/date_formatter.dart';
 import '../../core/utils/platform_file.dart';
 import '../../core/utils/update_checker.dart';
 import '../../core/widgets/confirm_dialog.dart';
@@ -35,8 +36,12 @@ class UsersPage extends ConsumerStatefulWidget {
 
 class _UsersPageState extends ConsumerState<UsersPage> {
   final _storeNameCtrl = TextEditingController();
+  final _taglineCtrl = TextEditingController();
+  final _invoicePrefixCtrl = TextEditingController();
   final _nmidCtrl = TextEditingController();
   bool _settingsLoaded = false;
+  bool _busyBrand = false;
+  bool _busyLogo = false;
   bool _busyBackup = false;
   bool _busyRestore = false;
   bool _busyQris = false;
@@ -44,6 +49,8 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   @override
   void dispose() {
     _storeNameCtrl.dispose();
+    _taglineCtrl.dispose();
+    _invoicePrefixCtrl.dispose();
     _nmidCtrl.dispose();
     super.dispose();
   }
@@ -78,11 +85,76 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     }
   }
 
-  Future<void> _saveMerchantInfo() async {
+  Future<void> _saveBrandIdentity() async {
+    if (_busyBrand) return;
+    setState(() => _busyBrand = true);
+    try {
+      await ref.read(backupRepositoryProvider).saveBrandIdentity(
+            storeName: _storeNameCtrl.text,
+            storeTagline: _taglineCtrl.text,
+            invoicePrefix: _invoicePrefixCtrl.text,
+          );
+      final updated =
+          await ref.read(backupRepositoryProvider).getBrandSettings();
+      if (mounted) {
+        _storeNameCtrl.text = updated.storeName;
+        _taglineCtrl.text = updated.storeTagline;
+        _invoicePrefixCtrl.text = updated.invoicePrefix;
+      }
+      _showSnack(
+        'Identitas aplikasi "${updated.storeName}" berhasil disimpan.',
+      );
+    } catch (e) {
+      _showSnack(e.toString(), isError: true);
+    } finally {
+      if (mounted) setState(() => _busyBrand = false);
+    }
+  }
+
+  Future<void> _uploadBrandLogo() async {
+    if (_busyLogo) return;
+    setState(() => _busyLogo = true);
+    try {
+      final picked = await FilePicker.pickFile(type: FileType.image);
+      if (picked == null) {
+        setState(() => _busyLogo = false);
+        return;
+      }
+      final bytes = await picked.readAsBytes();
+      if (bytes.isEmpty) {
+        _showSnack('Gagal membaca file logo.', isError: true);
+        return;
+      }
+      await ref.read(backupRepositoryProvider).saveBrandLogoBytes(
+            bytes: bytes,
+            fileName: picked.name,
+          );
+      _showSnack('Logo custom berhasil disimpan secara offline.');
+    } catch (e) {
+      _showSnack('Gagal mengunggah logo: $e', isError: true);
+    } finally {
+      if (mounted) setState(() => _busyLogo = false);
+    }
+  }
+
+  Future<void> _removeBrandLogo() async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Hapus Logo Custom?',
+      message:
+          'Logo akan kembali ke monogram nama brand (atau logo default jika menggunakan nama default).',
+      confirmLabel: 'Reset Logo',
+      destructive: true,
+    );
+    if (!ok) return;
+    await ref.read(backupRepositoryProvider).clearBrandLogo();
+    _showSnack('Logo custom dihapus.');
+  }
+
+  Future<void> _saveQrisNmid() async {
     final repo = ref.read(backupRepositoryProvider);
-    await repo.setSetting('store_name', _storeNameCtrl.text.trim());
     await repo.setSetting('qris_nmid', _nmidCtrl.text.trim());
-    _showSnack('Informasi toko & NMID QRIS berhasil disimpan.');
+    _showSnack('NMID QRIS berhasil disimpan.');
   }
 
   Future<void> _uploadQrisImage() async {
@@ -181,15 +253,24 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   Widget build(BuildContext context) {
     final users = ref.watch(_allUsersProvider).value ?? const [];
     final settings = ref.watch(_appSettingsProvider).value ?? const {};
+    final brand = BrandSettings.fromMap(settings);
 
     if (!_settingsLoaded && settings.isNotEmpty) {
       _settingsLoaded = true;
-      _storeNameCtrl.text = settings['store_name'] ?? 'Kafe Seporsi';
-      _nmidCtrl.text = settings['qris_nmid'] ?? '';
+      _storeNameCtrl.text = brand.storeName;
+      _taglineCtrl.text = brand.storeTagline;
+      _invoicePrefixCtrl.text = brand.invoicePrefix;
+      _nmidCtrl.text = brand.qrisNmid;
     }
 
-    final qrisPath = settings['qris_image_path'] ?? '';
+    final qrisPath = brand.qrisImagePath;
     final hasQrisFile = hasValidQrisImage(qrisPath);
+    final previewPrefix = _invoicePrefixCtrl.text
+        .trim()
+        .toUpperCase()
+        .replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    final invoicePreview =
+        '${previewPrefix.isEmpty ? kDefaultInvoicePrefix : previewPrefix}-${toCompactDate(DateTime.now())}-001';
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -308,7 +389,202 @@ class _UsersPageState extends ConsumerState<UsersPage> {
 
           const SizedBox(height: 28),
 
-          // Section 2: Pengaturan QRIS & Backup Lokal (FR-CMS-07)
+          // Section 2: Identitas & Branding Aplikasi (Multi-Brand / White-Label)
+          Text('Identitas & Branding Aplikasi', style: AppTextStyles.h1),
+          const SizedBox(height: 4),
+          Text(
+            'Sesuaikan logo, nama usaha, tagline, dan prefix nomor nota agar aplikasi cocok untuk brand Anda.',
+            style: AppTextStyles.caption,
+          ),
+          const SizedBox(height: 16),
+
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final narrow = constraints.maxWidth < 680;
+                final logoBox = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Preview Logo', style: AppTextStyles.captionMedium),
+                    const SizedBox(height: 8),
+                    Container(
+                      width: narrow ? double.infinity : 200,
+                      height: 112,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceHover,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      alignment: Alignment.center,
+                      child: brand.hasCustomLogo
+                          ? buildLocalImageWidget(
+                              brand.logoPath,
+                              width: 176,
+                              height: 88,
+                              fit: BoxFit.contain,
+                            )
+                          : brand.usesDefaultSeporsiLogo
+                              ? Image.asset(
+                                  'assets/images/seporsi_logo.png',
+                                  height: 80,
+                                  fit: BoxFit.contain,
+                                )
+                              : Container(
+                                  width: 60,
+                                  height: 60,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.brandPrimary,
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    brand.monogram,
+                                    style: AppTextStyles.h1.copyWith(
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        TouchButton(
+                          label: 'Unggah Logo',
+                          icon: FontAwesomeIcons.pen,
+                          variant: TouchButtonVariant.outline,
+                          minHeight: 40,
+                          loading: _busyLogo,
+                          onPressed: _uploadBrandLogo,
+                        ),
+                        if (brand.hasCustomLogo)
+                          TouchButton(
+                            label: 'Reset',
+                            icon: FontAwesomeIcons.trash,
+                            variant: TouchButtonVariant.subtle,
+                            minHeight: 40,
+                            onPressed: _removeBrandLogo,
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+
+                final fieldsBox = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Nama Aplikasi / Toko',
+                                style: AppTextStyles.captionMedium,
+                              ),
+                              const SizedBox(height: 4),
+                              TextField(
+                                controller: _storeNameCtrl,
+                                decoration: const InputDecoration(
+                                  hintText: 'Contoh: Kedai Kopi Nusantara',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Prefix Nomor Nota',
+                                style: AppTextStyles.captionMedium,
+                              ),
+                              const SizedBox(height: 4),
+                              TextField(
+                                controller: _invoicePrefixCtrl,
+                                maxLength: 6,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.allow(
+                                    RegExp(r'[a-zA-Z0-9]'),
+                                  ),
+                                ],
+                                onChanged: (_) => setState(() {}),
+                                decoration: const InputDecoration(
+                                  hintText: 'INV',
+                                  counterText: '',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Tagline / Subjudul',
+                      style: AppTextStyles.captionMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    TextField(
+                      controller: _taglineCtrl,
+                      decoration: const InputDecoration(
+                        hintText: 'Contoh: Mini POS & CMS atau Coffee & Bakery',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Format nomor nota: $invoicePreview',
+                      style: AppTextStyles.numericCaption,
+                    ),
+                    const SizedBox(height: 14),
+                    TouchButton(
+                      label: 'Simpan Pengaturan Brand',
+                      icon: FontAwesomeIcons.check,
+                      variant: TouchButtonVariant.primary,
+                      loading: _busyBrand,
+                      onPressed: _saveBrandIdentity,
+                    ),
+                  ],
+                );
+
+                if (narrow) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      logoBox,
+                      const SizedBox(height: 16),
+                      fieldsBox,
+                    ],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    logoBox,
+                    const SizedBox(width: 22),
+                    Expanded(child: fieldsBox),
+                  ],
+                );
+              },
+            ),
+          ),
+
+          const SizedBox(height: 28),
+
+          // Section 3: Pengaturan QRIS & Backup Lokal (FR-CMS-07)
           Text('Pengaturan QRIS & Backup Lokal', style: AppTextStyles.h1),
           const SizedBox(height: 4),
           Text(
@@ -366,17 +642,10 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Nama Toko',
-                                style: AppTextStyles.captionMedium,
+                                'Merchant: ${brand.storeName}',
+                                style: AppTextStyles.bodySemiBold,
                               ),
-                              const SizedBox(height: 4),
-                              TextField(
-                                controller: _storeNameCtrl,
-                                decoration: const InputDecoration(
-                                  hintText: 'Kafe Seporsi',
-                                ),
-                              ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 8),
                               Text(
                                 'NMID QRIS (Opsional)',
                                 style: AppTextStyles.captionMedium,
@@ -399,10 +668,10 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                       runSpacing: 8,
                       children: [
                         TouchButton(
-                          label: 'Simpan Info Toko',
+                          label: 'Simpan NMID',
                           icon: FontAwesomeIcons.check,
                           variant: TouchButtonVariant.primary,
-                          onPressed: _saveMerchantInfo,
+                          onPressed: _saveQrisNmid,
                         ),
                         TouchButton(
                           label: 'Unggah Gambar QRIS',

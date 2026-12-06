@@ -6,7 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_text_styles.dart';
 import 'core/theme/app_theme.dart';
+import 'core/utils/platform_file.dart';
 import 'core/widgets/seporsi_logo.dart';
+import 'data/repositories/backup_repository.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/pin_lock_screen.dart';
 import 'features/cms/bundling_page.dart';
@@ -102,8 +104,19 @@ class SeporsiApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(_routerProvider);
+    final brandAsync = ref.watch(brandSettingsProvider);
+    final brand = brandAsync.value ?? const BrandSettings();
+    final appTitle = '${brand.storeName} — ${brand.storeTagline}';
+
+    if (brandAsync.hasValue) {
+      updateBrowserBranding(
+        title: appTitle,
+        logoDataUrl: brand.logoPath,
+      );
+    }
+
     return MaterialApp.router(
-      title: 'Kafe Seporsi — Mini POS & CMS',
+      title: appTitle,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.build(),
       routerConfig: router,
@@ -177,11 +190,12 @@ class SeporsiApp extends ConsumerWidget {
   }
 }
 
-class _LandscapeRequiredGuard extends StatelessWidget {
+class _LandscapeRequiredGuard extends ConsumerWidget {
   const _LandscapeRequiredGuard();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final brand = ref.watch(brandSettingsProvider).value ?? const BrandSettings();
     return Scaffold(
       backgroundColor: AppColors.bgCanvas,
       body: SafeArea(
@@ -222,7 +236,7 @@ class _LandscapeRequiredGuard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Aplikasi Kafe Seporsi Mini POS & CMS hanya dapat digunakan dalam orientasi mendatar (landscape).',
+                  'Aplikasi ${brand.storeName} hanya dapat digunakan dalam orientasi mendatar (landscape).',
                   textAlign: TextAlign.center,
                   style: AppTextStyles.caption,
                 ),

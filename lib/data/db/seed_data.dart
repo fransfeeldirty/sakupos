@@ -28,6 +28,11 @@ Future<void> seedInitialData(AppDatabase db) async {
         db.appSettings,
         [
           AppSettingsCompanion.insert(key: 'store_name', value: 'Kafe Seporsi'),
+          AppSettingsCompanion.insert(
+            key: 'store_tagline',
+            value: 'Mini POS & CMS',
+          ),
+          AppSettingsCompanion.insert(key: 'store_logo_path', value: ''),
           AppSettingsCompanion.insert(key: 'qris_nmid', value: ''),
           AppSettingsCompanion.insert(key: 'qris_image_path', value: ''),
           AppSettingsCompanion.insert(key: 'invoice_prefix', value: 'INV'),

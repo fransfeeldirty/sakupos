@@ -8,6 +8,73 @@ import '../../core/utils/platform_file.dart';
 import '../db/app_database.dart';
 import 'finance_repository.dart';
 
+const String kDefaultStoreName = 'Kafe Seporsi';
+const String kDefaultStoreTagline = 'Mini POS & CMS';
+const String kDefaultInvoicePrefix = 'INV';
+
+class BrandSettings {
+  const BrandSettings({
+    this.storeName = kDefaultStoreName,
+    this.storeTagline = kDefaultStoreTagline,
+    this.logoPath = '',
+    this.invoicePrefix = kDefaultInvoicePrefix,
+    this.qrisNmid = '',
+    this.qrisImagePath = '',
+  });
+
+  final String storeName;
+  final String storeTagline;
+  final String logoPath;
+  final String invoicePrefix;
+  final String qrisNmid;
+  final String qrisImagePath;
+
+  bool get hasCustomLogo => hasValidLocalImage(logoPath);
+
+  /// True when still using the built-in default Kafe Seporsi branding without custom logo.
+  bool get usesDefaultSeporsiLogo =>
+      !hasCustomLogo &&
+      storeName.trim().toLowerCase() == kDefaultStoreName.toLowerCase();
+
+  /// Generates a crisp 1–2 letter monogram from [storeName] when custom brand has no uploaded logo yet.
+  String get monogram {
+    final words = storeName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return 'P';
+    if (words.length == 1) {
+      final w = words.first;
+      return w.substring(0, w.length >= 2 ? 2 : 1).toUpperCase();
+    }
+    return '${words[0][0]}${words[1][0]}'.toUpperCase();
+  }
+
+  /// Safe filename slug derived from [storeName] for CSV & backup exports.
+  String get fileSlug {
+    final slug = storeName
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    return slug.isEmpty ? 'pos' : slug;
+  }
+
+  factory BrandSettings.fromMap(Map<String, String> map) {
+    final rawName = (map['store_name'] ?? '').trim();
+    final rawTagline = (map['store_tagline'] ?? '').trim();
+    final rawPrefix = (map['invoice_prefix'] ?? '').trim();
+    return BrandSettings(
+      storeName: rawName.isEmpty ? kDefaultStoreName : rawName,
+      storeTagline: rawTagline.isEmpty ? kDefaultStoreTagline : rawTagline,
+      logoPath: map['store_logo_path'] ?? '',
+      invoicePrefix: rawPrefix.isEmpty ? kDefaultInvoicePrefix : rawPrefix,
+      qrisNmid: map['qris_nmid'] ?? '',
+      qrisImagePath: map['qris_image_path'] ?? '',
+    );
+  }
+}
+
 class BackupException implements Exception {
   BackupException(this.message);
   final String message;
@@ -31,6 +98,15 @@ class BackupRepository {
     });
   }
 
+  Stream<BrandSettings> watchBrandSettings() {
+    return watchSettings().map(BrandSettings.fromMap);
+  }
+
+  Future<BrandSettings> getBrandSettings() async {
+    final rows = await _db.select(_db.appSettings).get();
+    return BrandSettings.fromMap({for (final r in rows) r.key: r.value});
+  }
+
   Future<String> getSetting(String key, {String fallback = ''}) async {
     final row = await (_db.select(_db.appSettings)
           ..where((s) => s.key.equals(key)))
@@ -42,6 +118,62 @@ class BackupRepository {
     await _db.into(_db.appSettings).insertOnConflictUpdate(
           AppSettingsCompanion.insert(key: key, value: value),
         );
+  }
+
+  /// Updates white-label brand identity settings atomically.
+  Future<void> saveBrandIdentity({
+    required String storeName,
+    required String storeTagline,
+    required String invoicePrefix,
+  }) async {
+    final cleanName = storeName.trim();
+    if (cleanName.isEmpty) {
+      throw BackupException('Nama aplikasi / toko wajib diisi.');
+    }
+    final cleanTagline = storeTagline.trim().isEmpty
+        ? kDefaultStoreTagline
+        : storeTagline.trim();
+    final cleanPrefix = invoicePrefix
+        .trim()
+        .toUpperCase()
+        .replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    final finalPrefix = cleanPrefix.isEmpty
+        ? kDefaultInvoicePrefix
+        : (cleanPrefix.length > 6 ? cleanPrefix.substring(0, 6) : cleanPrefix);
+
+    await _db.transaction(() async {
+      await setSetting('store_name', cleanName);
+      await setSetting('store_tagline', cleanTagline);
+      await setSetting('invoice_prefix', finalPrefix);
+    });
+  }
+
+  /// Stores a custom brand logo locally (file copy on Native, data URI on Web).
+  Future<String> saveBrandLogoBytes({
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    if (bytes.isEmpty) {
+      throw BackupException('File gambar logo kosong.');
+    }
+    final prevValue = await getSetting('store_logo_path');
+    final savedValue = await saveLocalImageBytes(
+      bytes: bytes,
+      fileName: fileName,
+      folderName: 'brand',
+      filePrefix: 'brand_logo',
+      previousValue: prevValue,
+    );
+    await setSetting('store_logo_path', savedValue);
+    return savedValue;
+  }
+
+  Future<void> clearBrandLogo() async {
+    final prevValue = await getSetting('store_logo_path');
+    if (prevValue.isNotEmpty) {
+      await deleteLocalImage(prevValue);
+    }
+    await setSetting('store_logo_path', '');
   }
 
   /// Stores merchant QRIS image locally (on-device file on Native, data URI in SQLite on Web).
@@ -77,11 +209,12 @@ class BackupRepository {
         'Backup file .sqlite tersedia saat dijalankan di tablet/desktop (Android & Windows).',
       );
     }
+    final brand = await getBrandSettings();
     final now = DateTime.now();
     final stamp =
         '${toCompactDate(now)}_${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}${now.second.toString().padLeft(2, '0')}';
     final backupPath =
-        await prepareBackupFilePath('seporsi_backup_$stamp.sqlite');
+        await prepareBackupFilePath('${brand.fileSlug}_backup_$stamp.sqlite');
 
     final escaped = backupPath.replaceAll("'", "''");
     await _db.customStatement("VACUUM INTO '$escaped';");
@@ -90,7 +223,7 @@ class BackupRepository {
       throw BackupException('Gagal membuat file backup database.');
     }
 
-    await shareBackupFile(backupPath, 'Backup Database Kafe Seporsi POS');
+    await shareBackupFile(backupPath, 'Backup Database ${brand.storeName}');
     return backupPath;
   }
 
@@ -129,9 +262,10 @@ class BackupRepository {
     required DateTime startDate,
     required DateTime endDate,
   }) async {
+    final brand = await getBrandSettings();
     final startIso = toIsoDate(startDate);
     final endIso = toIsoDate(endDate);
-    final fileName = 'laporan_seporsi_${startIso}_sd_$endIso.csv';
+    final fileName = 'laporan_${brand.fileSlug}_${startIso}_sd_$endIso.csv';
 
     String esc(Object? v) {
       final s = (v ?? '').toString();
@@ -143,7 +277,7 @@ class BackupRepository {
 
     final buf = StringBuffer();
     buf.write('\uFEFF');
-    buf.writeln('LAPORAN KEUANGAN KAFE SEPORSI');
+    buf.writeln('LAPORAN KEUANGAN ${brand.storeName.toUpperCase()}');
     buf.writeln('Periode,$startIso s/d $endIso');
     buf.writeln('Total Pemasukan (Rp),${report.totalIncome}');
     buf.writeln('Total Pengeluaran (Rp),${report.totalExpenses}');
@@ -194,7 +328,7 @@ class BackupRepository {
     return saveAndShareCsv(
       fileName: fileName,
       csvContent: buf.toString(),
-      subject: 'Laporan Keuangan Seporsi ($startIso - $endIso)',
+      subject: 'Laporan Keuangan ${brand.storeName} ($startIso - $endIso)',
     );
   }
 }
@@ -202,4 +336,8 @@ class BackupRepository {
 final backupRepositoryProvider = Provider<BackupRepository>((ref) {
   ref.watch(appDatabaseProvider);
   return BackupRepository(ref);
+});
+
+final brandSettingsProvider = StreamProvider<BrandSettings>((ref) {
+  return ref.watch(backupRepositoryProvider).watchBrandSettings();
 });
