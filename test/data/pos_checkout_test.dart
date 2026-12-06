@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:seporsi_mini_pos/core/widgets/order_type_toggle.dart';
 import 'package:seporsi_mini_pos/data/db/app_database.dart';
 import 'package:seporsi_mini_pos/data/repositories/auth_repository.dart';
+import 'package:seporsi_mini_pos/data/repositories/backup_repository.dart';
 import 'package:seporsi_mini_pos/data/repositories/catalog_repository.dart';
 import 'package:seporsi_mini_pos/data/repositories/pos_repository.dart';
 
@@ -327,6 +328,25 @@ void main() {
         afterVoid.firstWhere((p) => p.product.id == muffin.product.id).product.stock,
         8,
       );
+    });
+
+    test('BrandSettings parses custom store name, monogram, slug, and invoice prefix', () {
+      final defaultBrand = BrandSettings.fromMap(const {});
+      expect(defaultBrand.storeName, 'Kafe Seporsi');
+      expect(defaultBrand.usesDefaultSeporsiLogo, isTrue);
+      expect(defaultBrand.invoicePrefix, 'INV');
+
+      final customBrand = BrandSettings.fromMap(const {
+        'store_name': 'Kedai Kopi Nusantara',
+        'store_tagline': 'Roastery & Bakery',
+        'invoice_prefix': 'KKN',
+      });
+      expect(customBrand.storeName, 'Kedai Kopi Nusantara');
+      expect(customBrand.storeTagline, 'Roastery & Bakery');
+      expect(customBrand.usesDefaultSeporsiLogo, isFalse);
+      expect(customBrand.monogram, 'KK');
+      expect(customBrand.fileSlug, 'kedai_kopi_nusantara');
+      expect(customBrand.invoicePrefix, 'KKN');
     });
   });
 }

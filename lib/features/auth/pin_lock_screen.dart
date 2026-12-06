@@ -125,10 +125,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const SeporsiLogo(
-                        subtitle: 'Mini POS & CMS',
-                        large: true,
-                      ),
+                      const SeporsiLogo(large: true),
                       const SizedBox(height: 16),
                       Text(
                         'Masukkan 6 Digit PIN',

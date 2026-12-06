@@ -1,16 +1,50 @@
 import 'dart:convert';
+import 'dart:js_interop';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:web/web.dart' as web;
 
 const bool kSupportsNativeSqliteBackup = false;
 
+String _lastBrowserTitle = '';
+String _lastBrowserLogo = '';
+
+void updateBrowserBranding({
+  required String title,
+  required String logoDataUrl,
+}) {
+  if (_lastBrowserTitle == title && _lastBrowserLogo == logoDataUrl) return;
+  _lastBrowserTitle = title;
+  _lastBrowserLogo = logoDataUrl;
+  try {
+    web.document.title = title;
+    final href =
+        logoDataUrl.startsWith('data:image/') ? logoDataUrl : 'favicon.png';
+    final existing = web.document.querySelectorAll("link[rel*='icon']");
+    for (var i = 0; i < existing.length; i++) {
+      final node = existing.item(i);
+      if (node.isA<web.HTMLLinkElement>()) {
+        (node as web.HTMLLinkElement).href = href;
+      }
+    }
+    if (existing.length == 0) {
+      final link = web.document.createElement('link') as web.HTMLLinkElement;
+      link.rel = 'icon';
+      link.href = href;
+      web.document.head?.append(link);
+    }
+  } catch (_) {}
+}
+
 Future<String> getNativeDatabasePath(String fileName) async => fileName;
 
-Future<String> saveQrisBytesLocally({
+Future<String> saveLocalImageBytes({
   required Uint8List bytes,
   required String fileName,
+  required String folderName,
+  required String filePrefix,
   String? previousValue,
 }) async {
   final lower = fileName.toLowerCase();
@@ -22,36 +56,66 @@ Future<String> saveQrisBytesLocally({
   return 'data:$mime;base64,${base64Encode(bytes)}';
 }
 
-Future<void> deleteSavedQrisLocally(String savedValue) async {}
+Future<void> deleteLocalImage(String savedValue) async {}
 
-bool hasValidQrisImage(String savedValue) {
+bool hasValidLocalImage(String savedValue) {
   return savedValue.startsWith('data:image/');
 }
 
-Widget buildQrisImageWidget(
+Widget buildLocalImageWidget(
   String savedValue, {
-  required double width,
-  required double height,
+  double? width,
+  double? height,
+  BoxFit fit = BoxFit.contain,
+  String? fallbackAsset,
 }) {
   if (savedValue.startsWith('data:image/')) {
     final comma = savedValue.indexOf(',');
     if (comma > 0) {
       final bytes = base64Decode(savedValue.substring(comma + 1));
-      return Image.memory(
-        bytes,
-        width: width,
-        height: height,
-        fit: BoxFit.contain,
-      );
+      return Image.memory(bytes, width: width, height: height, fit: fit);
     }
   }
-  return Image.asset(
-    'assets/images/qris_placeholder.png',
-    width: width,
-    height: height,
-    fit: BoxFit.contain,
-  );
+  if (fallbackAsset != null) {
+    return Image.asset(
+      fallbackAsset,
+      width: width,
+      height: height,
+      fit: fit,
+    );
+  }
+  return const SizedBox.shrink();
 }
+
+Future<String> saveQrisBytesLocally({
+  required Uint8List bytes,
+  required String fileName,
+  String? previousValue,
+}) =>
+    saveLocalImageBytes(
+      bytes: bytes,
+      fileName: fileName,
+      folderName: 'qris',
+      filePrefix: 'merchant_qris',
+      previousValue: previousValue,
+    );
+
+Future<void> deleteSavedQrisLocally(String savedValue) =>
+    deleteLocalImage(savedValue);
+
+bool hasValidQrisImage(String savedValue) => hasValidLocalImage(savedValue);
+
+Widget buildQrisImageWidget(
+  String savedValue, {
+  required double width,
+  required double height,
+}) =>
+    buildLocalImageWidget(
+      savedValue,
+      width: width,
+      height: height,
+      fallbackAsset: 'assets/images/qris_placeholder.png',
+    );
 
 Future<String> saveAndShareCsv({
   required String fileName,
