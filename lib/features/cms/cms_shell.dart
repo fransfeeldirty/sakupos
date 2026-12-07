@@ -51,8 +51,13 @@ const List<_CmsNavItem> _cmsNavItems = [
   ),
   _CmsNavItem(
     route: '/cms/users',
-    label: 'User & Pengaturan',
+    label: 'User & PIN',
     icon: FontAwesomeIcons.users,
+  ),
+  _CmsNavItem(
+    route: '/cms/settings',
+    label: 'Pengaturan',
+    icon: FontAwesomeIcons.gear,
   ),
 ];
 

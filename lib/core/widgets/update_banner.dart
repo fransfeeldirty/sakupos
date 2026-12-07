@@ -11,15 +11,23 @@ import '../utils/update_checker.dart';
 import 'status_pill.dart';
 import 'touch_button.dart';
 
+bool _isUpdateDialogOpen = false;
+
 Future<void> showAppUpdateDialog(
   BuildContext context,
   AppUpdateInfo info,
 ) async {
-  await showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (_) => _AppUpdateDialog(info: info),
-  );
+  if (_isUpdateDialogOpen) return;
+  _isUpdateDialogOpen = true;
+  try {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _AppUpdateDialog(info: info),
+    );
+  } finally {
+    _isUpdateDialogOpen = false;
+  }
 }
 
 enum _UpdateDialogStage {
@@ -382,7 +390,7 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> {
                       ),
                     ] else ...[
                       TouchButton(
-                        label: 'Nanti',
+                        label: 'Ingatkan Nanti',
                         variant: TouchButtonVariant.outline,
                         onPressed: () => Navigator.of(context).pop(),
                       ),
@@ -409,7 +417,9 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> {
   }
 }
 
-/// Non-intrusive notification bar shown when a newer GitHub Release is detected.
+/// Invisible modal trigger that automatically shows the update popup once
+/// when a newer GitHub Release is detected, allowing the user to click
+/// "Ingatkan Nanti" (Remind Me Later) without occupying top bar space.
 class UpdateBanner extends ConsumerWidget {
   const UpdateBanner({super.key});
 
@@ -417,64 +427,13 @@ class UpdateBanner extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final updateState = ref.watch(updateControllerProvider);
     final info = updateState.availableUpdate;
-    if (!updateState.shouldShowBanner || info == null) {
-      return const SizedBox.shrink();
+    if (updateState.shouldShowBanner && info != null && !_isUpdateDialogOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted || _isUpdateDialogOpen) return;
+        ref.read(updateControllerProvider.notifier).dismissBanner();
+        showAppUpdateDialog(context, info);
+      });
     }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColors.infoSoft,
-        border: Border(
-          bottom: BorderSide(
-            color: AppColors.info.withValues(alpha: 0.25),
-            width: 1,
-          ),
-        ),
-      ),
-      child: Row(
-        children: [
-          const FaIcon(
-            FontAwesomeIcons.circleExclamation,
-            size: 14,
-            color: AppColors.info,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Pembaruan aplikasi v${info.latestVersion} tersedia (saat ini v${info.currentVersion}). Lakukan update untuk fitur dan perbaikan terbaru.',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.captionMedium.copyWith(
-                color: AppColors.info,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          TouchButton(
-            label: 'Update',
-            variant: TouchButtonVariant.info,
-            minHeight: 34,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            onPressed: () => showAppUpdateDialog(context, info),
-          ),
-          const SizedBox(width: 6),
-          IconButton(
-            tooltip: 'Tutup sementara',
-            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-            padding: EdgeInsets.zero,
-            icon: const FaIcon(
-              FontAwesomeIcons.xmark,
-              size: 13,
-              color: AppColors.info,
-            ),
-            onPressed: () {
-              ref.read(updateControllerProvider.notifier).dismissBanner();
-            },
-          ),
-        ],
-      ),
-    );
+    return const SizedBox.shrink();
   }
 }

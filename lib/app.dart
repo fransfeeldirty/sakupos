@@ -17,6 +17,7 @@ import 'features/cms/discounts_page.dart';
 import 'features/cms/expenses_page.dart';
 import 'features/cms/menu_page.dart';
 import 'features/cms/reports_page.dart';
+import 'features/cms/settings_page.dart';
 import 'features/cms/users_page.dart';
 import 'features/pos/pos_screen.dart';
 
@@ -91,6 +92,10 @@ final _routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/cms/users',
             builder: (context, state) => const UsersPage(),
+          ),
+          GoRoute(
+            path: '/cms/settings',
+            builder: (context, state) => const SettingsPage(),
           ),
         ],
       ),

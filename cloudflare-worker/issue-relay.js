@@ -88,7 +88,8 @@ export default {
     ];
 
     if (contact) {
-      lines.push(`- **Kontak Pelapor:** ${contact}`);
+      const safeReporter = contact.replace(/(\+62|62|0)8[0-9\-\s]{7,13}/g, "[disembunyikan]");
+      lines.push(`- **Pelapor:** ${safeReporter}`);
     }
 
     if (type === "bug" && logs) {

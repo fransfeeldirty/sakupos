@@ -69,6 +69,7 @@ flutter test
 SakuPOS dikembangkan gratis dan open-source untuk membantu UMKM Indonesia. Jika aplikasi ini bermanfaat untuk usaha Anda, Anda bisa mendukung pengembangannya secara sukarela melalui:
 
 - **Saweria (QRIS / GoPay / OVO / DANA / ShopeePay):** https://saweria.co/harisiskandarmuda20
+- **SociaBuzz Tribe:** https://sociabuzz.com/harismuda/tribe
 
 ## Lisensi
 

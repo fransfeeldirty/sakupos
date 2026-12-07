@@ -246,7 +246,7 @@ Uri buildGithubIssueUri({
     if (contact != null && contact.trim().isNotEmpty) {
       buf
         ..writeln()
-        ..writeln('**Kontak:** ${contact.trim()}');
+        ..writeln('**Pelapor:** ${contact.trim()}');
     }
     return Uri.https(
       'github.com',
@@ -273,7 +273,7 @@ Uri buildGithubIssueUri({
     ..writeln('- **Resolusi Layar:** $screenSize');
 
   if (contact != null && contact.trim().isNotEmpty) {
-    buf.writeln('- **Kontak Pelapor:** ${contact.trim()}');
+    buf.writeln('- **Pelapor:** ${contact.trim()}');
   }
 
   if (errors.isNotEmpty) {
