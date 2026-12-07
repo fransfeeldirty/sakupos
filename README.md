@@ -77,7 +77,4 @@ SakuPOS dapat digunakan **100% gratis** untuk operasional UMKM Anda. Jika aplika
 
 ## License
 
-SakuPOS adalah aplikasi POS UMKM yang berjalan **100% offline** dan dirilis di bawah **SakuPOS Source-Available License v1.0** - lihat file [LICENSE](LICENSE) untuk ketentuan lengkapnya.
-
-- **Gratis 100%:** Diizinkan untuk diunduh, dipasang, dan dipakai secara gratis untuk operasional toko/UMKM milik sendiri (termasuk menyesuaikan nama & logo toko lewat menu Pengaturan bawaan, dengan tetap mempertahankan nama aplikasi dan ikon utama SakuPOS di launcher). Dukungan sukarela (donasi/tip seperti Saweria atau SociaBuzz) diperbolehkan selama aplikasi tetap gratis untuk penggunaan UMKM sendiri.
-- **Perlu Lisensi Komersial:** Memodifikasi build untuk mengganti nama/ikon launcher, distribusi ulang komersial, penjualan/penyewaan ulang, *white-label*, layanan SaaS berbayar, atau penyerahan proyek klien berbayar dari kode/aplikasi ini memerlukan izin tertulis dan **Lisensi Komersial** dari Pemilik Hak Cipta.
+Proyek ini dirilis dengan lisensi **MIT** - lihat file [LICENSE](LICENSE) untuk detail lengkap.
