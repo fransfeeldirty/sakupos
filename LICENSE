@@ -1,21 +1,54 @@
-MIT License
+SakuPOS Source-Available Non-Commercial License
+Copyright (c) 2026 Haris Iskandar Muda (https://github.com/harismuda/sakupos)
 
-Copyright (c) 2026 SakuPOS Contributors
+All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+================================================================================
+ENGLISH TERMS
+================================================================================
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. Grant of License (Free for Personal & Own-Business Use)
+Permission is hereby granted, free of charge, to any individual or small
+business (UMKM) to download, install, run, and use this software ("SakuPOS")
+for operating their own physical or online store, as well as to study the
+source code and submit contributions (Pull Requests) to the official repository.
 
+2. Restrictions (No Commercial Resale or Redistribution)
+Without prior written permission or a separate Commercial License from the
+Copyright Holder, you may NOT:
+  a. Sell, resell, rent, lease, sublicense, or otherwise commercially exploit
+     this software, in whole or in part.
+  b. Clone, fork, modify, or rebrand this software and distribute or sell the
+     resulting application (APK, EXE, Web/SaaS, or source code) for commercial
+     gain or paid client delivery.
+  c. Remove, obscure, or alter any copyright, trademark, or license notices
+     contained in the source code.
+
+3. Commercial Licensing
+Agencies, resellers, or enterprises wishing to redistribute, white-label, or
+sell modified versions of SakuPOS must obtain written authorization and a
+Commercial License from the Copyright Holder.
+
+4. Disclaimer of Warranty
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING
+FROM THE USE OF THIS SOFTWARE.
+
+================================================================================
+RINGKASAN BAHASA INDONESIA
+================================================================================
+
+1. Diizinkan (Gratis):
+   - Mengunduh dan memakai SakuPOS 100% gratis untuk operasional toko/UMKM
+     milik sendiri (termasuk mengganti logo & nama toko di menu Pengaturan).
+   - Mempelajari source code, melaporkan bug, dan mengirim Pull Request ke
+     repositori resmi https://github.com/harismuda/sakupos.
+
+2. Dilarang Keras Tanpa Izin Tertulis dari Pemilik Hak Cipta:
+   - Memperjualbelikan, menyewakan, atau memonetisasi aplikasi ini (baik versi
+     asli maupun hasil clone, fork, modifikasi, atau ganti nama/re-brand).
+   - Mengambil source code ini untuk dikemas ulang dan dijual ke klien/pihak
+     ketiga atau diunggah ulang sebagai produk berbayar.
+   - Menghapus keterangan hak cipta dan file lisensi ini.

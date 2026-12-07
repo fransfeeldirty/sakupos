@@ -66,11 +66,14 @@ flutter test
 
 ## Dukung Pengembangan SakuPOS
 
-SakuPOS dikembangkan gratis dan open-source untuk membantu UMKM Indonesia. Jika aplikasi ini bermanfaat untuk usaha Anda, Anda bisa mendukung pengembangannya secara sukarela melalui:
+SakuPOS dapat digunakan **100% gratis** untuk operasional UMKM Anda. Jika aplikasi ini bermanfaat untuk usaha Anda, Anda bisa mendukung pengembangannya secara sukarela melalui:
 
 - **Saweria (QRIS / GoPay / OVO / DANA / ShopeePay):** https://saweria.co/harisiskandarmuda20
 - **SociaBuzz Tribe:** https://sociabuzz.com/harismuda/tribe
 
 ## Lisensi
 
-Proyek ini dirilis dengan lisensi **MIT** - lihat file [LICENSE](LICENSE) untuk detail lengkap.
+Proyek ini dirilis dengan **SakuPOS Source-Available Non-Commercial License** - lihat file [LICENSE](LICENSE) untuk detail lengkap.
+
+- **Diizinkan:** Gratis dipakai untuk operasional toko/UMKM sendiri, dipelajari, dan berkontribusi lewat Pull Request.
+- **Dilarang:** Melakukan clone, modifikasi, re-brand, lalu memperjualbelikan atau mendistribusikan ulang aplikasi ini secara komersial tanpa izin tertulis dari pemilik hak cipta.
