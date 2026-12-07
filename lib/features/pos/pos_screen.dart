@@ -9,6 +9,7 @@ import '../../core/widgets/touch_button.dart';
 import '../../core/widgets/update_banner.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/backup_repository.dart';
+import '../../data/repositories/shift_repository.dart';
 import 'pos_controller.dart';
 import 'widgets/bill_preview_modal.dart';
 import 'widgets/cart_panel.dart';
@@ -16,15 +17,26 @@ import 'widgets/cash_payment_modal.dart';
 import 'widgets/catalog_panel.dart';
 import 'widgets/pos_top_bar.dart';
 import 'widgets/qris_payment_modal.dart';
+import 'widgets/shift_modals.dart';
 
 class PosScreen extends ConsumerWidget {
   const PosScreen({super.key});
+
+  Future<bool> _ensureActiveShift(BuildContext context, WidgetRef ref) async {
+    final current = ref.read(activeShiftProvider).value ??
+        await ref.read(shiftRepositoryProvider).getActiveShift();
+    if (current != null) return true;
+    if (!context.mounted) return false;
+    final opened = await showOpenShiftModal(context);
+    return opened != null;
+  }
 
   Future<void> _openCashModal(
     BuildContext context,
     WidgetRef ref, {
     bool closeSheetAfter = false,
   }) async {
+    if (!await _ensureActiveShift(context, ref) || !context.mounted) return;
     final total = ref.read(posControllerProvider).totalAmount;
     final tx = await showDialog<Transaction>(
       context: context,
@@ -42,6 +54,7 @@ class PosScreen extends ConsumerWidget {
     WidgetRef ref, {
     bool closeSheetAfter = false,
   }) async {
+    if (!await _ensureActiveShift(context, ref) || !context.mounted) return;
     final total = ref.read(posControllerProvider).totalAmount;
     final tx = await showDialog<Transaction>(
       context: context,
@@ -136,6 +149,8 @@ class PosScreen extends ConsumerWidget {
     final width = MediaQuery.sizeOf(context).width;
     final isLandscapeSplit = width >= 1024;
     final posState = ref.watch(posControllerProvider);
+    final shiftAsync = ref.watch(activeShiftProvider);
+    final needsOpening = shiftAsync.hasValue && shiftAsync.value == null;
 
     return Scaffold(
       backgroundColor: AppColors.bgCanvas,
@@ -144,6 +159,50 @@ class PosScreen extends ConsumerWidget {
           children: [
             const UpdateBanner(),
             const PosTopBar(),
+            if (needsOpening)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.warningSoft,
+                  border: Border(
+                    bottom: BorderSide(
+                      color: AppColors.warning.withValues(alpha: 0.28),
+                    ),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const FaIcon(
+                      FontAwesomeIcons.cashRegister,
+                      size: 14,
+                      color: AppColors.warning,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Shift kasir belum dibuka. Catat modal awal (Opening) sebelum memproses pembayaran.',
+                        style: AppTextStyles.captionMedium.copyWith(
+                          color: AppColors.warning,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    TouchButton(
+                      label: 'Buka Shift Sekarang',
+                      variant: TouchButtonVariant.accent,
+                      minHeight: 34,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      onPressed: () => showOpenShiftModal(context),
+                    ),
+                  ],
+                ),
+              ),
             Expanded(
               child: isLandscapeSplit
                   ? Row(

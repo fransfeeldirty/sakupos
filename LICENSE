@@ -1,89 +1,21 @@
-SakuPOS Source-Available License v1.0
-Copyright (c) 2026 Haris Iskandar Muda (https://github.com/harismuda/sakupos)
-All rights reserved.
+MIT License
 
-================================================================================
-ENGLISH TERMS (LEGALLY BINDING)
-================================================================================
+Copyright (c) 2026 Haris Iskandar Muda
 
-1. Grant of License (Free for Personal & UMKM Own-Business Use)
-Permission is hereby granted, free of charge, to any individual or Micro, Small,
-and Medium Enterprise (UMKM) to download, install, configure, and run this
-offline point-of-sale software ("SakuPOS") strictly for operating their own
-physical or online store.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-UMKM users are permitted to customize their store name and store logo through
-the built-in Settings menu strictly for their own store operations and receipts,
-while the primary SakuPOS application name and launcher icon remain preserved.
-Voluntary financial support (such as tips or donations via Saweria, SociaBuzz,
-or similar channels) from users or the community is permitted as long as the
-software remains available free of charge for own-business/UMKM use.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-You are also permitted to inspect the source code, report issues, and submit
-Pull Requests to the official repository (https://github.com/harismuda/sakupos).
-By submitting a Pull Request or contribution to the official repository, you
-grant the Copyright Holder a perpetual, worldwide, non-exclusive, royalty-free,
-irrevocable license to use, reproduce, modify, distribute, and relicense your
-contribution under both this License and separate Commercial Licenses.
-
-2. Restrictions (No Commercial Resale, White-Labeling, or Hosted SaaS)
-Without prior written authorization and a separate Commercial License from the
-Copyright Holder, you may NOT:
-  a. Sell, resell, rent, lease, sublicense, or commercially distribute this
-     software, in whole or in part.
-  b. Modify the build to replace the primary SakuPOS launcher name or launcher
-     icon, fork, clone, modify, or rebrand this software and distribute, host,
-     or deliver the resulting application (APK, EXE, Web/SaaS, or source code)
-     as a paid product, commercial SaaS offering, or paid client deliverable.
-  c. Remove, obscure, or alter any copyright, attribution, or license notices
-     contained in the source code or user interface.
-
-3. Commercial Licensing
-Agencies, software vendors, resellers, or third parties wishing to modify the
-build to change the launcher name/icon, package, white-label, redistribute, or
-offer SakuPOS as a paid product, commercial service, hosted offering, or paid
-client deliverable must obtain written permission and a Commercial License from
-the Copyright Holder.
-
-4. Governing Language
-This License is drafted in English with an Indonesian summary provided for
-convenience only. In the event of any conflict or ambiguity between the English
-Terms and the Indonesian Summary, the English Terms shall prevail.
-
-5. Disclaimer of Warranty
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING
-FROM THE USE OF THIS SOFTWARE.
-
-================================================================================
-RINGKASAN BAHASA INDONESIA (UNTUK KEMUDAHAN PEMAHAMAN)
-================================================================================
-
-1. Diizinkan (100% Gratis):
-   - Mengunduh, menginstal, dan memakai aplikasi POS offline SakuPOS secara
-     gratis untuk operasional toko/UMKM milik sendiri.
-   - Menyesuaikan nama dan logo toko melalui menu Pengaturan bawaan khusus
-     untuk kebutuhan operasional/struk toko sendiri, sementara nama aplikasi
-     dan ikon utama SakuPOS di launcher tetap dipertahankan.
-   - Memberikan dukungan finansial sukarela (seperti tip/donasi melalui
-     Saweria, SociaBuzz, atau kanal serupa) dari pengguna/komunitas selama
-     aplikasi tetap tersedia gratis untuk penggunaan toko/UMKM sendiri.
-   - Mempelajari source code, melaporkan bug, dan mengirim Pull Request ke
-     repositori resmi https://github.com/harismuda/sakupos.
-
-2. Dilarang Keras Tanpa Izin Tertulis & Lisensi Komersial:
-   - Memodifikasi build untuk mengganti nama/ikon launcher utama SakuPOS,
-     me-rebrand, menjual, menyewakan, atau mendistribusikan ulang aplikasi ini
-     (baik versi asli maupun hasil fork, clone, atau modifikasi).
-   - Mengemas ulang source code menjadi aplikasi berbayar, layanan SaaS
-     komersial, atau proyek pesanan klien berbayar.
-   - Menghapus keterangan hak cipta dan file lisensi ini.
-
-3. Lisensi Komersial:
-   - Agensi, vendor software, reseller, atau pihak ketiga yang ingin
-     memodifikasi build (termasuk mengganti nama/ikon launcher), memaketkan,
-     me-rebrand, mendistribusikan ulang, atau menjadikan SakuPOS sebagai
-     produk/layanan berbayar maupun proyek klien berbayar wajib mendapatkan
-     izin tertulis dan Lisensi Komersial dari Pemilik Hak Cipta.
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

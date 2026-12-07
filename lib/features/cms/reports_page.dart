@@ -11,6 +11,8 @@ import '../../core/widgets/touch_button.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/backup_repository.dart';
 import '../../data/repositories/finance_repository.dart';
+import '../../data/repositories/shift_repository.dart';
+import '../pos/widgets/shift_modals.dart';
 import '../pos/widgets/transaction_detail_modal.dart';
 
 enum _ReportPreset {
@@ -495,10 +497,179 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                   ],
                 ),
               ),
+
+              const SizedBox(height: 20),
+
+              // Riwayat Shift (Opening & Closing)
+              _ShiftHistoryCard(
+                shifts: ref.watch(shiftHistoryProvider).value ?? const [],
+              ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _ShiftHistoryCard extends StatelessWidget {
+  const _ShiftHistoryCard({required this.shifts});
+
+  final List<CashierShift> shifts;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+            child: Row(
+              children: [
+                Text(
+                  'Riwayat Shift Kasir (Opening & Closing)',
+                  style: AppTextStyles.h3,
+                ),
+                const SizedBox(width: 8),
+                StatusPill(
+                  label: '${shifts.length} shift',
+                  tone: StatusTone.neutral,
+                  tabular: true,
+                ),
+                const Spacer(),
+                Text(
+                  'Ketuk baris untuk Z-Report lengkap',
+                  style: AppTextStyles.caption,
+                ),
+              ],
+            ),
+          ),
+          if (shifts.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(28),
+              child: Center(
+                child: Text(
+                  'Belum ada riwayat Opening / Closing shift.',
+                  style: AppTextStyles.caption,
+                ),
+              ),
+            )
+          else
+            LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minWidth: constraints.maxWidth,
+                    ),
+                    child: DataTable(
+                      showCheckboxColumn: false,
+                      columnSpacing: 24,
+                      horizontalMargin: 20,
+                      headingRowColor: const WidgetStatePropertyAll(
+                        AppColors.surfaceHover,
+                      ),
+                      columns: const [
+                        DataColumn(label: Text('Buka Shift')),
+                        DataColumn(label: Text('Kasir')),
+                        DataColumn(label: Text('Status')),
+                        DataColumn(label: Text('Modal Awal'), numeric: true),
+                        DataColumn(label: Text('Kas Seharusnya'), numeric: true),
+                        DataColumn(label: Text('Kas Aktual'), numeric: true),
+                        DataColumn(label: Text('Selisih'), numeric: true),
+                      ],
+                      rows: [
+                        for (final s in shifts)
+                          DataRow(
+                            onSelectChanged: (_) =>
+                                showShiftSummaryDialog(context, s),
+                            cells: [
+                              DataCell(
+                                Text(
+                                  formatTanggalWaktuId(s.openedAt),
+                                  style: AppTextStyles.numericCaption,
+                                ),
+                              ),
+                              DataCell(
+                                Text(
+                                  s.openedByName,
+                                  style: AppTextStyles.bodySemiBold,
+                                ),
+                              ),
+                              DataCell(
+                                StatusPill(
+                                  label: s.status == 'open' ? 'Aktif' : 'Selesai',
+                                  tone: s.status == 'open'
+                                      ? StatusTone.accent
+                                      : StatusTone.success,
+                                ),
+                              ),
+                              DataCell(
+                                Text(
+                                  formatRupiah(s.openingCash),
+                                  style: AppTextStyles.numericBody,
+                                ),
+                              ),
+                              DataCell(
+                                Text(
+                                  s.status == 'closed'
+                                      ? formatRupiah(s.expectedCash)
+                                      : '-',
+                                  style: AppTextStyles.numericBody,
+                                ),
+                              ),
+                              DataCell(
+                                Text(
+                                  s.actualCash != null
+                                      ? formatRupiah(s.actualCash!)
+                                      : '-',
+                                  style: AppTextStyles.numericBody,
+                                ),
+                              ),
+                              DataCell(_buildDiffPill(s)),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDiffPill(CashierShift s) {
+    if (s.status != 'closed' || s.cashDifference == null) {
+      return Text('-', style: AppTextStyles.caption);
+    }
+    final diff = s.cashDifference!;
+    if (diff == 0) {
+      return const StatusPill(
+        label: 'Pas (Rp 0)',
+        tone: StatusTone.success,
+        tabular: true,
+      );
+    }
+    if (diff > 0) {
+      return StatusPill(
+        label: '+${formatRupiah(diff)}',
+        tone: StatusTone.info,
+        tabular: true,
+      );
+    }
+    return StatusPill(
+      label: '-${formatRupiah(diff.abs())}',
+      tone: StatusTone.danger,
+      tabular: true,
     );
   }
 }
