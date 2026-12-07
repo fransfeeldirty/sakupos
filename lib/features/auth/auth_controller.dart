@@ -67,7 +67,22 @@ class AuthController extends Notifier<AuthState> {
     ref.onDispose(() {
       _cooldownTimer?.cancel();
     });
+    Future.microtask(_hydratePersistedLockout);
     return const AuthState();
+  }
+
+  Future<void> _hydratePersistedLockout() async {
+    try {
+      final repo = ref.read(authRepositoryProvider);
+      final status = await repo.getPinLockoutStatus();
+      if (!ref.mounted) return;
+      final remaining = status.remainingSecondsAt(DateTime.now());
+      if (remaining > 0) {
+        _startLockout(initialSeconds: remaining);
+      } else if (status.failedAttempts > 0) {
+        state = state.copyWith(failedAttempts: status.failedAttempts);
+      }
+    } catch (_) {}
   }
 
   Future<bool> loginWithPin(String pin) async {
@@ -76,15 +91,15 @@ class AuthController extends Notifier<AuthState> {
     state = state.copyWith(isVerifying: true, clearError: true);
 
     final repo = ref.read(authRepositoryProvider);
-    final user = await repo.verifyPinLogin(pin);
+    final result = await repo.verifyPinWithLockout(pin);
 
-    if (user != null) {
+    if (result.user != null) {
       _cooldownTimer?.cancel();
       state = AuthState(
         session: ActiveSession(
-          userId: user.id,
-          name: user.name,
-          role: user.role,
+          userId: result.user!.id,
+          name: result.user!.name,
+          role: result.user!.role,
         ),
         failedAttempts: 0,
         remainingLockSeconds: 0,
@@ -93,23 +108,23 @@ class AuthController extends Notifier<AuthState> {
       return true;
     }
 
-    final nextFailed = state.failedAttempts + 1;
-    if (nextFailed >= kMaxFailedPinAttempts) {
-      _startLockout();
+    final remaining = result.lockout.remainingSecondsAt(DateTime.now());
+    if (remaining > 0) {
+      _startLockout(initialSeconds: remaining);
       return false;
     }
 
     state = state.copyWith(
-      failedAttempts: nextFailed,
+      failedAttempts: result.lockout.failedAttempts,
       isVerifying: false,
       errorMessage: 'PIN salah. Periksa kembali 6 digit PIN Anda.',
     );
     return false;
   }
 
-  void _startLockout() {
+  void _startLockout({int? initialSeconds}) {
     _cooldownTimer?.cancel();
-    var secondsLeft = kPinLockoutDuration.inSeconds;
+    var secondsLeft = initialSeconds ?? kPinLockoutDuration.inSeconds;
 
     state = state.copyWith(
       failedAttempts: kMaxFailedPinAttempts,

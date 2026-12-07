@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -337,16 +339,63 @@ class _VoidBillDialogState extends ConsumerState<_VoidBillDialog> {
   bool _restoreStock = true;
   bool _submitting = false;
   String? _error;
+  int _lockSeconds = 0;
+  Timer? _lockTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_syncPinLockout);
+  }
 
   @override
   void dispose() {
+    _lockTimer?.cancel();
     _reasonCtrl.dispose();
     _adminPinCtrl.dispose();
     super.dispose();
   }
 
+  Future<void> _syncPinLockout() async {
+    final status =
+        await ref.read(authRepositoryProvider).getPinLockoutStatus();
+    if (!mounted) return;
+    final rem = status.remainingSecondsAt(DateTime.now());
+    if (rem > 0) {
+      _startVoidLockoutTimer(rem);
+    }
+  }
+
+  void _startVoidLockoutTimer(int seconds) {
+    _lockTimer?.cancel();
+    setState(() {
+      _lockSeconds = seconds;
+      _error =
+          'Terlalu banyak percobaan PIN salah. Otorisasi dikunci $seconds detik.';
+    });
+    _lockTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_lockSeconds <= 1) {
+        timer.cancel();
+        setState(() {
+          _lockSeconds = 0;
+          _error = null;
+        });
+      } else {
+        setState(() {
+          _lockSeconds--;
+          _error =
+              'Terlalu banyak percobaan PIN salah. Otorisasi dikunci $_lockSeconds detik.';
+        });
+      }
+    });
+  }
+
   Future<void> _submitVoid() async {
-    if (_submitting) return;
+    if (_submitting || _lockSeconds > 0) return;
     final session = ref.read(authControllerProvider).session;
     if (session == null) return;
 
@@ -366,6 +415,7 @@ class _VoidBillDialogState extends ConsumerState<_VoidBillDialog> {
       var authorizerName = session.name;
 
       // Staff MUST authorize with an active System Admin's 6-digit PIN
+      // protected by the centralized persistent brute-force lockout.
       if (!session.isAdmin) {
         final pin = _adminPinCtrl.text.trim();
         if (pin.length != 6) {
@@ -375,17 +425,29 @@ class _VoidBillDialogState extends ConsumerState<_VoidBillDialog> {
           });
           return;
         }
-        final adminUser =
-            await ref.read(authRepositoryProvider).verifyPinLogin(pin);
-        if (adminUser == null || adminUser.role != 'admin') {
+        final verifyRes = await ref
+            .read(authRepositoryProvider)
+            .verifyPinWithLockout(pin, requireAdmin: true);
+        if (verifyRes.user == null) {
+          if (!mounted) return;
+          _adminPinCtrl.clear();
+          final rem = verifyRes.lockout.remainingSecondsAt(DateTime.now());
+          if (rem > 0) {
+            setState(() => _submitting = false);
+            _startVoidLockoutTimer(rem);
+            return;
+          }
+          final remainingTries =
+              kMaxPinFailedAttempts - verifyRes.lockout.failedAttempts;
           setState(() {
             _submitting = false;
-            _error = 'PIN System Admin tidak valid atau bukan akun Admin.';
+            _error =
+                'PIN System Admin tidak valid atau bukan akun Admin (sisa $remainingTries percobaan).';
           });
           return;
         }
-        authorizerId = adminUser.id;
-        authorizerName = adminUser.name;
+        authorizerId = verifyRes.user!.id;
+        authorizerName = verifyRes.user!.name;
       }
 
       final voided = await ref.read(posRepositoryProvider).voidTransaction(
@@ -559,6 +621,7 @@ class _VoidBillDialogState extends ConsumerState<_VoidBillDialog> {
                 const SizedBox(height: 6),
                 TextField(
                   controller: _adminPinCtrl,
+                  enabled: _lockSeconds == 0 && !_submitting,
                   obscureText: true,
                   maxLength: 6,
                   keyboardType: TextInputType.number,
@@ -613,11 +676,13 @@ class _VoidBillDialogState extends ConsumerState<_VoidBillDialog> {
                   ),
                   const SizedBox(width: 10),
                   TouchButton(
-                    label: 'Ya, Void Nota',
+                    label: _lockSeconds > 0
+                        ? 'Terkunci (${_lockSeconds}d)'
+                        : 'Ya, Void Nota',
                     icon: FontAwesomeIcons.xmark,
                     variant: TouchButtonVariant.danger,
                     loading: _submitting,
-                    onPressed: _submitVoid,
+                    onPressed: _lockSeconds > 0 ? null : _submitVoid,
                   ),
                 ],
               ),

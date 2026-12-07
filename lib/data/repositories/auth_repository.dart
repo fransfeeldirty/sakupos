@@ -4,6 +4,45 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/utils/pin_hasher.dart';
 import '../db/app_database.dart';
 
+const int kMaxPinFailedAttempts = 5;
+const int kPinLockoutSeconds = 30;
+const String _kSettingPinFailedAttempts = 'pin_failed_attempts';
+const String _kSettingPinLockoutUntilMs = 'pin_lockout_until_ms';
+
+class PinLockoutStatus {
+  const PinLockoutStatus({
+    this.failedAttempts = 0,
+    this.lockedUntil,
+  });
+
+  static const PinLockoutStatus clear = PinLockoutStatus();
+
+  final int failedAttempts;
+  final DateTime? lockedUntil;
+
+  bool isLockedAt(DateTime now) =>
+      lockedUntil != null && lockedUntil!.isAfter(now);
+
+  int remainingSecondsAt(DateTime now) {
+    if (lockedUntil == null) return 0;
+    final diffMs = lockedUntil!.difference(now).inMilliseconds;
+    if (diffMs <= 0) return 0;
+    return ((diffMs + 999) ~/ 1000);
+  }
+}
+
+class PinVerifyResult {
+  const PinVerifyResult({
+    this.user,
+    required this.lockout,
+    this.wrongRole = false,
+  });
+
+  final User? user;
+  final PinLockoutStatus lockout;
+  final bool wrongRole;
+}
+
 class AuthException implements Exception {
   AuthException(this.message);
   final String message;
@@ -16,6 +55,89 @@ class AuthRepository {
   AuthRepository(this._db);
 
   final AppDatabase _db;
+
+  Future<String?> _readSetting(String key) async {
+    final row = await (_db.select(_db.appSettings)
+          ..where((s) => s.key.equals(key)))
+        .getSingleOrNull();
+    return row?.value;
+  }
+
+  Future<void> _writeSetting(String key, String value) async {
+    await _db.into(_db.appSettings).insertOnConflictUpdate(
+          AppSettingsCompanion.insert(key: key, value: value),
+        );
+  }
+
+  /// Reads persisted PIN lockout state from local SQLite (`app_settings`).
+  Future<PinLockoutStatus> getPinLockoutStatus({DateTime? now}) async {
+    final current = now ?? DateTime.now();
+    final attemptsRaw = await _readSetting(_kSettingPinFailedAttempts);
+    final untilRaw = await _readSetting(_kSettingPinLockoutUntilMs);
+    final attempts = int.tryParse(attemptsRaw ?? '') ?? 0;
+    final untilMs = int.tryParse(untilRaw ?? '') ?? 0;
+    final lockedUntil =
+        untilMs > 0 ? DateTime.fromMillisecondsSinceEpoch(untilMs) : null;
+
+    if (lockedUntil != null && !lockedUntil.isAfter(current)) {
+      // Lockout already expired: reset cleanly
+      await _writeSetting(_kSettingPinFailedAttempts, '0');
+      await _writeSetting(_kSettingPinLockoutUntilMs, '0');
+      return PinLockoutStatus.clear;
+    }
+
+    return PinLockoutStatus(
+      failedAttempts: attempts,
+      lockedUntil: lockedUntil,
+    );
+  }
+
+  /// Verifies a 6-digit PIN with persistent brute-force lockout shared by
+  /// both Lock Screen login and Void Bill Admin PIN authorization.
+  Future<PinVerifyResult> verifyPinWithLockout(
+    String pin, {
+    bool requireAdmin = false,
+    DateTime? now,
+  }) async {
+    final current = now ?? DateTime.now();
+    final status = await getPinLockoutStatus(now: current);
+    if (status.isLockedAt(current)) {
+      return PinVerifyResult(user: null, lockout: status);
+    }
+
+    final matched = await verifyPinLogin(pin);
+    if (matched != null && (!requireAdmin || matched.role == 'admin')) {
+      await _writeSetting(_kSettingPinFailedAttempts, '0');
+      await _writeSetting(_kSettingPinLockoutUntilMs, '0');
+      return PinVerifyResult(user: matched, lockout: PinLockoutStatus.clear);
+    }
+
+    final nextFailed = status.failedAttempts + 1;
+    if (nextFailed >= kMaxPinFailedAttempts) {
+      final until = current.add(const Duration(seconds: kPinLockoutSeconds));
+      await _writeSetting(_kSettingPinFailedAttempts, '$kMaxPinFailedAttempts');
+      await _writeSetting(
+        _kSettingPinLockoutUntilMs,
+        '${until.millisecondsSinceEpoch}',
+      );
+      return PinVerifyResult(
+        user: null,
+        wrongRole: matched != null && requireAdmin,
+        lockout: PinLockoutStatus(
+          failedAttempts: kMaxPinFailedAttempts,
+          lockedUntil: until,
+        ),
+      );
+    }
+
+    await _writeSetting(_kSettingPinFailedAttempts, '$nextFailed');
+    await _writeSetting(_kSettingPinLockoutUntilMs, '0');
+    return PinVerifyResult(
+      user: null,
+      wrongRole: matched != null && requireAdmin,
+      lockout: PinLockoutStatus(failedAttempts: nextFailed),
+    );
+  }
 
   /// Verifies a 6-digit PIN against all active users in local SQLite.
   Future<User?> verifyPinLogin(String pin) async {
