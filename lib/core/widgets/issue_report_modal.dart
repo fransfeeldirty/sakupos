@@ -322,16 +322,25 @@ class _IssueReportDialogState extends State<_IssueReportDialog> {
                     const SizedBox(height: 10),
 
                     Text(
-                      'Kontak (Opsional - WA / Email)',
+                      'Nama / Username GitHub (Opsional, tampil publik)',
                       style: AppTextStyles.captionMedium,
                     ),
                     const SizedBox(height: 4),
                     TextField(
                       controller: _contactCtrl,
-                      maxLength: 100,
+                      maxLength: 60,
                       decoration: const InputDecoration(
                         counterText: '',
-                        hintText: 'Kosongkan jika tidak perlu dihubungi balik',
+                        hintText:
+                            'Contoh: Budi atau @username (jangan masukkan nomor HP)',
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Catatan: Laporan akan tampil di GitHub Issues publik. Mohon jangan mencantumkan nomor HP atau data pribadi.',
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.textMuted,
+                        fontSize: 11.5,
                       ),
                     ),
                     const SizedBox(height: 12),
