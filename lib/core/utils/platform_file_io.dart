@@ -48,24 +48,25 @@ Future<String> saveLocalImageBytes({
       previousValue.isNotEmpty &&
       !previousValue.startsWith('data:') &&
       previousValue != destPath) {
-    final prev = File(previousValue);
-    if (await prev.exists()) {
-      try {
-        await prev.delete();
-      } catch (_) {}
-    }
+    await deleteLocalImage(previousValue);
   }
   return destPath;
 }
 
 Future<void> deleteLocalImage(String savedValue) async {
   if (savedValue.isEmpty || savedValue.startsWith('data:')) return;
-  final file = File(savedValue);
-  if (await file.exists()) {
-    try {
+  try {
+    final appDir = await getApplicationDocumentsDirectory();
+    final canonicalRoot = p.canonicalize(appDir.path);
+    final canonicalTarget = p.canonicalize(savedValue);
+    if (!p.isWithin(canonicalRoot, canonicalTarget)) {
+      return;
+    }
+    final file = File(canonicalTarget);
+    if (await file.exists()) {
       await file.delete();
-    } catch (_) {}
-  }
+    }
+  } catch (_) {}
 }
 
 bool hasValidLocalImage(String savedValue) {
