@@ -1,10 +1,17 @@
-name: Release CI/CD (Android & Windows)
+name: Release (Android & Windows)
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Kenaikan versi rilis (patch / minor / major)'
+        required: true
+        default: 'patch'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
 
 permissions:
   contents: read
@@ -58,6 +65,8 @@ jobs:
       - name: Compute next semantic release version
         id: version
         shell: bash
+        env:
+          BUMP_TYPE: ${{ github.event.inputs.bump || 'patch' }}
         run: |
           PUBSPEC_VER=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)
 
@@ -76,11 +85,20 @@ jobs:
             NEXT_VER="$PUBSPEC_VER"
           else
             LATEST_VER="${LATEST_TAG#v}"
-            if [ "$(printf '%s\n' "$LATEST_VER" "$PUBSPEC_VER" | sort -V | tail -n 1)" = "$PUBSPEC_VER" ] && [ "$PUBSPEC_VER" != "$LATEST_VER" ]; then
+            if [ "$(printf '%s\n' "$LATEST_VER" "$PUBSPEC_VER" | sort -V | tail -n 1)" = "$PUBSPEC_VER" ] && [ "$PUBSPEC_VER" != "$LATEST_VER" ] && [ "$BUMP_TYPE" = "patch" ]; then
               NEXT_VER="$PUBSPEC_VER"
             else
               IFS='.' read -r MAJOR MINOR PATCH <<< "$LATEST_VER"
-              PATCH=$((PATCH + 1))
+              if [ "$BUMP_TYPE" = "major" ]; then
+                MAJOR=$((MAJOR + 1))
+                MINOR=0
+                PATCH=0
+              elif [ "$BUMP_TYPE" = "minor" ]; then
+                MINOR=$((MINOR + 1))
+                PATCH=0
+              else
+                PATCH=$((PATCH + 1))
+              fi
               NEXT_VER="${MAJOR}.${MINOR}.${PATCH}"
             fi
           fi
