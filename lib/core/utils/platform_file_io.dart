@@ -182,6 +182,49 @@ Future<String> saveAndShareCsv({
   return file.path;
 }
 
+Future<String> saveAndSharePng({
+  required String fileName,
+  required Uint8List pngBytes,
+  required String subject,
+}) async {
+  if (_isDesktop) {
+    try {
+      final savedUri = await FilePicker.saveFile(
+        fileName: fileName,
+        bytes: pngBytes,
+        mimeType: 'image/png',
+        dialogTitle: subject,
+      );
+      if (savedUri != null) {
+        return savedUri.isScheme('file')
+            ? savedUri.toFilePath()
+            : savedUri.toString();
+      }
+    } catch (_) {
+      // Fallback to Documents/exports folder below
+    }
+  }
+
+  final appDir = await getApplicationDocumentsDirectory();
+  final exportDir = Directory(p.join(appDir.path, 'exports'));
+  if (!await exportDir.exists()) {
+    await exportDir.create(recursive: true);
+  }
+  final file = File(p.join(exportDir.path, fileName));
+  await file.writeAsBytes(pngBytes, flush: true);
+  if (!_isDesktop) {
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'image/png')],
+          subject: subject,
+        ),
+      );
+    } catch (_) {}
+  }
+  return file.path;
+}
+
 Future<String> prepareBackupFilePath(String fileName) async {
   final appDir = await getApplicationDocumentsDirectory();
   final backupDir = Directory(p.join(appDir.path, 'backups'));
