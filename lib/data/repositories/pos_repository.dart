@@ -61,22 +61,21 @@ class PosRepository {
     final datePart = toCompactDate(now);
     final likePrefix = '$prefix-$datePart-';
 
-    final existing = await (_db.select(_db.transactions)
-          ..where((t) => t.invoiceNo.like('$likePrefix%'))
-          ..orderBy([
-            (t) => OrderingTerm(expression: t.invoiceNo, mode: OrderingMode.desc),
-          ])
-          ..limit(1))
-        .getSingleOrNull();
+    final existingRows = await (_db.select(_db.transactions)
+          ..where((t) => t.invoiceNo.like('$likePrefix%')))
+        .get();
 
-    var nextSeq = 1;
-    if (existing != null && existing.invoiceNo.startsWith(likePrefix)) {
-      final suffix = existing.invoiceNo.substring(likePrefix.length);
-      final parsed = int.tryParse(suffix);
-      if (parsed != null) {
-        nextSeq = parsed + 1;
+    var maxSeq = 0;
+    for (final row in existingRows) {
+      if (row.invoiceNo.startsWith(likePrefix)) {
+        final suffix = row.invoiceNo.substring(likePrefix.length);
+        final parsed = int.tryParse(suffix);
+        if (parsed != null && parsed > maxSeq) {
+          maxSeq = parsed;
+        }
       }
     }
+    final nextSeq = maxSeq + 1;
     return '$likePrefix${nextSeq.toString().padLeft(3, '0')}';
   }
 

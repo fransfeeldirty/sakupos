@@ -130,6 +130,27 @@ class BrandSettings {
   }
 }
 
+/// Neutralizes CSV formula injection triggers (`=`, `+`, `-`, `@`, `\t`, `\r`)
+/// and applies RFC 4180 quoting for commas, quotes, or newlines.
+String sanitizeCsvCell(Object? v) {
+  var s = (v ?? '').toString();
+  if (s.isNotEmpty) {
+    final first = s[0];
+    if (first == '=' ||
+        first == '+' ||
+        first == '-' ||
+        first == '@' ||
+        first == '\t' ||
+        first == '\r') {
+      s = "'$s";
+    }
+  }
+  if (s.contains(',') || s.contains('"') || s.contains('\n') || s.contains('\r')) {
+    return '"${s.replaceAll('"', '""')}"';
+  }
+  return s;
+}
+
 class BackupException implements Exception {
   BackupException(this.message);
   final String message;
@@ -355,17 +376,11 @@ class BackupRepository {
     final endIso = toIsoDate(endDate);
     final fileName = 'laporan_${brand.fileSlug}_${startIso}_sd_$endIso.csv';
 
-    String esc(Object? v) {
-      final s = (v ?? '').toString();
-      if (s.contains(',') || s.contains('"') || s.contains('\n')) {
-        return '"${s.replaceAll('"', '""')}"';
-      }
-      return s;
-    }
+    String esc(Object? v) => sanitizeCsvCell(v);
 
     final buf = StringBuffer();
     buf.write('\uFEFF');
-    buf.writeln('LAPORAN KEUANGAN ${brand.storeName.toUpperCase()}');
+    buf.writeln(esc('LAPORAN KEUANGAN ${brand.storeName.toUpperCase()}'));
     buf.writeln('Periode,$startIso s/d $endIso');
     buf.writeln('Total Pemasukan (Rp),${report.totalIncome}');
     buf.writeln('Total Pengeluaran (Rp),${report.totalExpenses}');
