@@ -48,24 +48,25 @@ Future<String> saveLocalImageBytes({
       previousValue.isNotEmpty &&
       !previousValue.startsWith('data:') &&
       previousValue != destPath) {
-    final prev = File(previousValue);
-    if (await prev.exists()) {
-      try {
-        await prev.delete();
-      } catch (_) {}
-    }
+    await deleteLocalImage(previousValue);
   }
   return destPath;
 }
 
 Future<void> deleteLocalImage(String savedValue) async {
   if (savedValue.isEmpty || savedValue.startsWith('data:')) return;
-  final file = File(savedValue);
-  if (await file.exists()) {
-    try {
+  try {
+    final appDir = await getApplicationDocumentsDirectory();
+    final canonicalRoot = p.canonicalize(appDir.path);
+    final canonicalTarget = p.canonicalize(savedValue);
+    if (!p.isWithin(canonicalRoot, canonicalTarget)) {
+      return;
+    }
+    final file = File(canonicalTarget);
+    if (await file.exists()) {
       await file.delete();
-    } catch (_) {}
-  }
+    }
+  } catch (_) {}
 }
 
 bool hasValidLocalImage(String savedValue) {
@@ -173,6 +174,49 @@ Future<String> saveAndShareCsv({
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path)],
+          subject: subject,
+        ),
+      );
+    } catch (_) {}
+  }
+  return file.path;
+}
+
+Future<String> saveAndSharePng({
+  required String fileName,
+  required Uint8List pngBytes,
+  required String subject,
+}) async {
+  if (_isDesktop) {
+    try {
+      final savedUri = await FilePicker.saveFile(
+        fileName: fileName,
+        bytes: pngBytes,
+        mimeType: 'image/png',
+        dialogTitle: subject,
+      );
+      if (savedUri != null) {
+        return savedUri.isScheme('file')
+            ? savedUri.toFilePath()
+            : savedUri.toString();
+      }
+    } catch (_) {
+      // Fallback to Documents/exports folder below
+    }
+  }
+
+  final appDir = await getApplicationDocumentsDirectory();
+  final exportDir = Directory(p.join(appDir.path, 'exports'));
+  if (!await exportDir.exists()) {
+    await exportDir.create(recursive: true);
+  }
+  final file = File(p.join(exportDir.path, fileName));
+  await file.writeAsBytes(pngBytes, flush: true);
+  if (!_isDesktop) {
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'image/png')],
           subject: subject,
         ),
       );

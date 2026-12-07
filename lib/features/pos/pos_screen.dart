@@ -8,8 +8,10 @@ import '../../core/utils/currency_formatter.dart';
 import '../../core/widgets/touch_button.dart';
 import '../../core/widgets/update_banner.dart';
 import '../../data/db/app_database.dart';
+import '../../data/repositories/backup_repository.dart';
 import '../../data/repositories/shift_repository.dart';
 import 'pos_controller.dart';
+import 'widgets/bill_preview_modal.dart';
 import 'widgets/cart_panel.dart';
 import 'widgets/cash_payment_modal.dart';
 import 'widgets/catalog_panel.dart';
@@ -43,7 +45,7 @@ class PosScreen extends ConsumerWidget {
     );
     if (tx != null && context.mounted) {
       if (closeSheetAfter) Navigator.of(context).pop();
-      _showSuccessSnack(context, tx);
+      _handlePostCheckout(context, ref, tx);
     }
   }
 
@@ -61,7 +63,19 @@ class PosScreen extends ConsumerWidget {
     );
     if (tx != null && context.mounted) {
       if (closeSheetAfter) Navigator.of(context).pop();
-      _showSuccessSnack(context, tx);
+      _handlePostCheckout(context, ref, tx);
+    }
+  }
+
+  void _handlePostCheckout(BuildContext context, WidgetRef ref, Transaction tx) {
+    final brand = ref.read(brandSettingsProvider).value ?? const BrandSettings();
+    _showSuccessSnack(context, tx);
+    if (brand.billAutoPreview) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) {
+          showBillPreviewModal(context, transaction: tx);
+        }
+      });
     }
   }
 
@@ -74,7 +88,16 @@ class PosScreen extends ConsumerWidget {
       ..showSnackBar(
         SnackBar(
           backgroundColor: AppColors.success,
-          duration: const Duration(seconds: 4),
+          duration: const Duration(seconds: 5),
+          action: SnackBarAction(
+            label: 'Lihat Bill',
+            textColor: Colors.white,
+            onPressed: () {
+              if (context.mounted) {
+                showBillPreviewModal(context, transaction: tx);
+              }
+            },
+          ),
           content: Row(
             children: [
               const FaIcon(

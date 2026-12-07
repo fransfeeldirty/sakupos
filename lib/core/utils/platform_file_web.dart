@@ -134,6 +134,39 @@ Future<String> saveAndShareCsv({
   return fileName;
 }
 
+Future<String> saveAndSharePng({
+  required String fileName,
+  required Uint8List pngBytes,
+  required String subject,
+}) async {
+  try {
+    final blob = web.Blob(
+      <JSAny>[pngBytes.toJS].toJS,
+      web.BlobPropertyBag(type: 'image/png'),
+    );
+    final url = web.URL.createObjectURL(blob);
+    final anchor = web.document.createElement('a') as web.HTMLAnchorElement;
+    anchor.href = url;
+    anchor.download = fileName;
+    anchor.style.display = 'none';
+    web.document.body?.append(anchor);
+    anchor.click();
+    anchor.remove();
+    web.URL.revokeObjectURL(url);
+    return fileName;
+  } catch (_) {
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [
+          XFile.fromData(pngBytes, mimeType: 'image/png', name: fileName),
+        ],
+        subject: subject,
+      ),
+    );
+    return fileName;
+  }
+}
+
 Future<String> prepareBackupFilePath(String fileName) async {
   throw UnsupportedError(
     'Backup file .sqlite hanya tersedia pada aplikasi tablet/desktop (Android & Windows).',

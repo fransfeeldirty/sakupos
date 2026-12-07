@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/utils/date_formatter.dart';
+import '../../core/utils/image_validator.dart';
 import '../../core/utils/platform_file.dart';
 import '../db/app_database.dart';
 import 'finance_repository.dart';
@@ -11,6 +12,8 @@ import 'finance_repository.dart';
 const String kDefaultStoreName = 'SakuPOS';
 const String kDefaultStoreTagline = 'Mini POS & CMS';
 const String kDefaultInvoicePrefix = 'INV';
+const String kDefaultReceiptFooter = 'Terima kasih atas kunjungan Anda!';
+const String kDefaultBillPaperWidth = '58mm';
 
 class BrandSettings {
   const BrandSettings({
@@ -20,6 +23,12 @@ class BrandSettings {
     this.invoicePrefix = kDefaultInvoicePrefix,
     this.qrisNmid = '',
     this.qrisImagePath = '',
+    this.storeAddress = '',
+    this.storePhone = '',
+    this.receiptFooter = kDefaultReceiptFooter,
+    this.billShowLogo = true,
+    this.billPaperWidth = kDefaultBillPaperWidth,
+    this.billAutoPreview = false,
   });
 
   final String storeName;
@@ -28,6 +37,42 @@ class BrandSettings {
   final String invoicePrefix;
   final String qrisNmid;
   final String qrisImagePath;
+  final String storeAddress;
+  final String storePhone;
+  final String receiptFooter;
+  final bool billShowLogo;
+  final String billPaperWidth; // '58mm' | '80mm'
+  final bool billAutoPreview;
+
+  BrandSettings copyWith({
+    String? storeName,
+    String? storeTagline,
+    String? logoPath,
+    String? invoicePrefix,
+    String? qrisNmid,
+    String? qrisImagePath,
+    String? storeAddress,
+    String? storePhone,
+    String? receiptFooter,
+    bool? billShowLogo,
+    String? billPaperWidth,
+    bool? billAutoPreview,
+  }) {
+    return BrandSettings(
+      storeName: storeName ?? this.storeName,
+      storeTagline: storeTagline ?? this.storeTagline,
+      logoPath: logoPath ?? this.logoPath,
+      invoicePrefix: invoicePrefix ?? this.invoicePrefix,
+      qrisNmid: qrisNmid ?? this.qrisNmid,
+      qrisImagePath: qrisImagePath ?? this.qrisImagePath,
+      storeAddress: storeAddress ?? this.storeAddress,
+      storePhone: storePhone ?? this.storePhone,
+      receiptFooter: receiptFooter ?? this.receiptFooter,
+      billShowLogo: billShowLogo ?? this.billShowLogo,
+      billPaperWidth: billPaperWidth ?? this.billPaperWidth,
+      billAutoPreview: billAutoPreview ?? this.billAutoPreview,
+    );
+  }
 
   bool get hasCustomLogo => hasValidLocalImage(logoPath);
 
@@ -64,6 +109,9 @@ class BrandSettings {
     final rawName = (map['store_name'] ?? '').trim();
     final rawTagline = (map['store_tagline'] ?? '').trim();
     final rawPrefix = (map['invoice_prefix'] ?? '').trim();
+    final rawWidth = (map['bill_paper_width'] ?? '').trim();
+    final hasFooterKey = map.containsKey('receipt_footer');
+    final rawFooter = (map['receipt_footer'] ?? '').trim();
     return BrandSettings(
       storeName: rawName.isEmpty ? kDefaultStoreName : rawName,
       storeTagline: rawTagline.isEmpty ? kDefaultStoreTagline : rawTagline,
@@ -71,6 +119,13 @@ class BrandSettings {
       invoicePrefix: rawPrefix.isEmpty ? kDefaultInvoicePrefix : rawPrefix,
       qrisNmid: map['qris_nmid'] ?? '',
       qrisImagePath: map['qris_image_path'] ?? '',
+      storeAddress: (map['store_address'] ?? '').trim(),
+      storePhone: (map['store_phone'] ?? '').trim(),
+      receiptFooter: hasFooterKey ? rawFooter : kDefaultReceiptFooter,
+      billShowLogo: (map['bill_show_logo'] ?? 'true') != 'false',
+      billPaperWidth:
+          (rawWidth == '80mm' || rawWidth == '58mm') ? rawWidth : kDefaultBillPaperWidth,
+      billAutoPreview: (map['bill_auto_preview'] ?? 'false') == 'true',
     );
   }
 }
@@ -148,13 +203,46 @@ class BackupRepository {
     });
   }
 
+  /// Updates offline receipt / bill template settings atomically.
+  Future<void> saveBillTemplateSettings({
+    required String storeAddress,
+    required String storePhone,
+    required String receiptFooter,
+    required bool billShowLogo,
+    required String billPaperWidth,
+    required bool billAutoPreview,
+  }) async {
+    String clamp(String raw, int maxLen) {
+      final t = raw.trim();
+      return t.length > maxLen ? t.substring(0, maxLen) : t;
+    }
+
+    final cleanAddress = clamp(storeAddress, 160);
+    final cleanPhone = clamp(storePhone, 32);
+    final cleanFooter = clamp(receiptFooter, 160);
+    final cleanWidth =
+        (billPaperWidth == '80mm' || billPaperWidth == '58mm')
+            ? billPaperWidth
+            : kDefaultBillPaperWidth;
+
+    await _db.transaction(() async {
+      await setSetting('store_address', cleanAddress);
+      await setSetting('store_phone', cleanPhone);
+      await setSetting('receipt_footer', cleanFooter);
+      await setSetting('bill_show_logo', billShowLogo ? 'true' : 'false');
+      await setSetting('bill_paper_width', cleanWidth);
+      await setSetting('bill_auto_preview', billAutoPreview ? 'true' : 'false');
+    });
+  }
+
   /// Stores a custom brand logo locally (file copy on Native, data URI on Web).
   Future<String> saveBrandLogoBytes({
     required Uint8List bytes,
     required String fileName,
   }) async {
-    if (bytes.isEmpty) {
-      throw BackupException('File gambar logo kosong.');
+    final validationError = validateUploadedImageBytes(bytes);
+    if (validationError != null) {
+      throw BackupException(validationError);
     }
     final prevValue = await getSetting('store_logo_path');
     final savedValue = await saveLocalImageBytes(
