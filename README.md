@@ -71,9 +71,9 @@ SakuPOS dapat digunakan **100% gratis** untuk operasional UMKM Anda. Jika aplika
 - **Saweria (QRIS / GoPay / OVO / DANA / ShopeePay):** https://saweria.co/harisiskandarmuda20
 - **SociaBuzz Tribe:** https://sociabuzz.com/harismuda/tribe
 
-## Lisensi
+## License
 
-Proyek ini dirilis dengan **SakuPOS Source-Available Non-Commercial License** - lihat file [LICENSE](LICENSE) untuk detail lengkap.
+SakuPOS adalah aplikasi POS UMKM yang berjalan **100% offline** dan dirilis di bawah **SakuPOS Source-Available License v1.0** - lihat file [LICENSE](LICENSE) untuk ketentuan lengkapnya.
 
-- **Diizinkan:** Gratis dipakai untuk operasional toko/UMKM sendiri, dipelajari, dan berkontribusi lewat Pull Request.
-- **Dilarang:** Melakukan clone, modifikasi, re-brand, lalu memperjualbelikan atau mendistribusikan ulang aplikasi ini secara komersial tanpa izin tertulis dari pemilik hak cipta.
+- **Gratis 100%:** Diizinkan untuk diunduh, dipasang, dan dipakai secara gratis untuk operasional toko/UMKM milik sendiri (termasuk kustomisasi nama & logo toko lewat Pengaturan), serta dipelajari atau dikontribusikan melalui Pull Request ke repo resmi.
+- **Perlu Lisensi Komersial:** Distribusi ulang komersial, penjualan ulang, *white-label*, layanan SaaS berbayar, atau penyerahan proyek klien berbayar dari kode/aplikasi ini (baik versi asli maupun hasil modifikasi/fork) memerlukan izin tertulis dan **Lisensi Komersial** dari Pemilik Hak Cipta.
