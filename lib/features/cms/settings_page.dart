@@ -456,9 +456,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     icon: FontAwesomeIcons.receipt,
                     iconBg: AppColors.brandAccentSoft,
                     iconColor: AppColors.brandAccent,
-                    title: 'Template Struk & Logo Bill',
+                    title: 'Template Struk & Preview Bill',
                     subtitle:
-                        'Preview bill offline (${brand.billPaperWidth}) • Logo ${brand.billShowLogo ? 'aktif' : 'sembunyi'} • Auto-preview ${brand.billAutoPreview ? 'aktif' : 'nonaktif'}',
+                        'Format ${brand.billPaperWidth} • Logo ${brand.billShowLogo ? 'tampil' : 'sembunyi'} (mengikuti logo brand) • Auto-preview ${brand.billAutoPreview ? 'aktif' : 'nonaktif'}',
                     badge: StatusPill(
                       label: brand.billPaperWidth,
                       tone: StatusTone.neutral,
@@ -1388,8 +1388,9 @@ class _QrisSettingsDialogState extends ConsumerState<_QrisSettingsDialog> {
 }
 
 
-/// Focused split-view modal for editing receipt / bill template & store logo
+/// Focused split-view modal for editing receipt / bill template
 /// with an interactive live offline ReceiptBillView preview.
+/// Store logo is read-only here and follows the logo uploaded in Brand Settings.
 class _BillTemplateSettingsDialog extends ConsumerStatefulWidget {
   const _BillTemplateSettingsDialog();
 
@@ -1408,7 +1409,6 @@ class _BillTemplateSettingsDialogState
   bool _autoPreview = false;
   bool _loaded = false;
   bool _busySave = false;
-  bool _busyLogo = false;
   String? _error;
 
   @override
@@ -1417,36 +1417,6 @@ class _BillTemplateSettingsDialogState
     _phoneCtrl.dispose();
     _footerCtrl.dispose();
     super.dispose();
-  }
-
-  Future<void> _uploadLogo() async {
-    if (_busyLogo) return;
-    setState(() {
-      _busyLogo = true;
-      _error = null;
-    });
-    try {
-      final picked = await FilePicker.pickFile(type: FileType.image);
-      if (picked == null) {
-        if (mounted) setState(() => _busyLogo = false);
-        return;
-      }
-      final bytes = await picked.readAsBytes();
-      await ref.read(backupRepositoryProvider).saveBrandLogoBytes(
-            bytes: bytes,
-            fileName: picked.name,
-          );
-    } catch (e) {
-      if (mounted) {
-        setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
-      }
-    } finally {
-      if (mounted) setState(() => _busyLogo = false);
-    }
-  }
-
-  Future<void> _resetLogo() async {
-    await ref.read(backupRepositoryProvider).clearBrandLogo();
   }
 
   Future<void> _save() async {
@@ -1517,10 +1487,10 @@ class _BillTemplateSettingsDialogState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Template Struk & Logo Bill',
+                        Text('Template Struk & Preview Bill',
                             style: AppTextStyles.h2),
                         Text(
-                          'Atur logo, identitas alamat, dan tampilan struk digital offline secara langsung.',
+                          'Atur identitas alamat, catatan footer, dan ukuran struk digital offline. Logo otomatis mengikuti foto logo toko.',
                           style: AppTextStyles.caption,
                         ),
                       ],
@@ -1551,7 +1521,7 @@ class _BillTemplateSettingsDialogState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // Logo upload card
+                            // Read-only logo info card (follows uploaded brand logo)
                             Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
@@ -1571,30 +1541,12 @@ class _BillTemplateSettingsDialogState
                                         Text('Logo pada Struk',
                                             style: AppTextStyles.bodySemiBold),
                                         Text(
-                                          'PNG/JPG/WebP maks 2 MB (sinkron dengan logo aplikasi).',
+                                          'Otomatis mengikuti logo yang diunggah di Identitas & Branding Aplikasi.',
                                           style: AppTextStyles.caption,
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  TouchButton(
-                                    label: 'Ganti Logo',
-                                    icon: FontAwesomeIcons.pen,
-                                    variant: TouchButtonVariant.outline,
-                                    minHeight: 38,
-                                    loading: _busyLogo,
-                                    onPressed: _uploadLogo,
-                                  ),
-                                  if (brand.hasCustomLogo) ...[
-                                    const SizedBox(width: 6),
-                                    TouchButton(
-                                      label: 'Reset',
-                                      variant: TouchButtonVariant.subtle,
-                                      minHeight: 38,
-                                      onPressed: _resetLogo,
-                                    ),
-                                  ],
                                 ],
                               ),
                             ),

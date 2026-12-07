@@ -28,8 +28,8 @@ SakuPOS berjalan **100% offline** untuk UMKM (kedai kopi, warung makan, bakery).
 ## 2. Batasan Ruang Lingkup (Scope Lock)
 
 ### A. IN SCOPE (Dibangun di Rilis Ini)
-- Pengaturan **Template Bill & Logo** di CMS (`CMS -> Pengaturan`) dengan **Live Preview Bill** secara real-time di samping form:
-  - Upload / ganti / reset **Logo Toko** (PNG, JPG, WebP, maks 2 MB) yang langsung dipakai di aplikasi dan di header Bill.
+- Pengaturan **Template Struk & Preview Bill** di CMS (`CMS -> Pengaturan`) dengan **Live Preview Bill** secara real-time di samping form:
+  - **Logo pada Struk** bersifat *read-only* di modal Atur Bill dan otomatis mengikuti logo toko yang diunggah melalui menu **Identitas & Branding Aplikasi** (PNG/JPG/WebP maks 2 MB).
   - Toggle **Tampilkan Logo di Bill** (`bill_show_logo`, default `true`).
   - Input opsional **Alamat Toko** (`store_address`, maks 160 karakter).
   - Input opsional **No. Telepon / WhatsApp Toko** (`store_phone`, maks 32 karakter).
