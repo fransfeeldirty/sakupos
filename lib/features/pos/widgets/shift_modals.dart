@@ -44,14 +44,14 @@ Future<void> showShiftSummaryDialog(
 ) {
   return showDialog<void>(
     context: context,
-    builder: (_) => Dialog(
+    builder: (dialogContext) => Dialog(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 500),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: _ShiftSummaryBody(
             shift: shift,
-            onClose: () => Navigator.of(context).pop(),
+            onClose: () => Navigator.of(dialogContext).pop(),
           ),
         ),
       ),
