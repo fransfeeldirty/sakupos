@@ -64,6 +64,10 @@ flutter test
 - **Routing:** GoRouter (`go_router`)
 - **UI & Ikon:** Bundled Poppins Fonts + Font Awesome (`font_awesome_flutter`)
 
+## Kontribusi
+
+Kontribusi dari komunitas sangat terbuka! Sebelum melaporkan bug atau mengirim Pull Request, silakan baca [CONTRIBUTING.md](CONTRIBUTING.md) dan [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
 ## Dukung Pengembangan SakuPOS
 
 SakuPOS dapat digunakan **100% gratis** untuk operasional UMKM Anda. Jika aplikasi ini bermanfaat untuk usaha Anda, Anda bisa mendukung pengembangannya secara sukarela melalui:
@@ -75,5 +79,5 @@ SakuPOS dapat digunakan **100% gratis** untuk operasional UMKM Anda. Jika aplika
 
 SakuPOS adalah aplikasi POS UMKM yang berjalan **100% offline** dan dirilis di bawah **SakuPOS Source-Available License v1.0** - lihat file [LICENSE](LICENSE) untuk ketentuan lengkapnya.
 
-- **Gratis 100%:** Diizinkan untuk diunduh, dipasang, dan dipakai secara gratis untuk operasional toko/UMKM milik sendiri (termasuk kustomisasi nama & logo toko lewat Pengaturan), serta dipelajari atau dikontribusikan melalui Pull Request ke repo resmi.
-- **Perlu Lisensi Komersial:** Distribusi ulang komersial, penjualan ulang, *white-label*, layanan SaaS berbayar, atau penyerahan proyek klien berbayar dari kode/aplikasi ini (baik versi asli maupun hasil modifikasi/fork) memerlukan izin tertulis dan **Lisensi Komersial** dari Pemilik Hak Cipta.
+- **Gratis 100%:** Diizinkan untuk diunduh, dipasang, dan dipakai secara gratis untuk operasional toko/UMKM milik sendiri (termasuk menyesuaikan nama & logo toko lewat menu Pengaturan bawaan, dengan tetap mempertahankan nama aplikasi dan ikon utama SakuPOS di launcher). Dukungan sukarela (donasi/tip seperti Saweria atau SociaBuzz) diperbolehkan selama aplikasi tetap gratis untuk penggunaan UMKM sendiri.
+- **Perlu Lisensi Komersial:** Memodifikasi build untuk mengganti nama/ikon launcher, distribusi ulang komersial, penjualan/penyewaan ulang, *white-label*, layanan SaaS berbayar, atau penyerahan proyek klien berbayar dari kode/aplikasi ini memerlukan izin tertulis dan **Lisensi Komersial** dari Pemilik Hak Cipta.
