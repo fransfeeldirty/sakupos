@@ -67,6 +67,152 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
   }
 
+  Future<void> _openLanguageModal() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: AppColors.infoSoft,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: const FaIcon(
+                        FontAwesomeIcons.globe,
+                        size: 16,
+                        color: AppColors.info,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Bahasa Aplikasi', style: AppTextStyles.h2),
+                          Text(
+                            'Pilih bahasa tampilan kasir dan CMS.',
+                            style: AppTextStyles.caption,
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const FaIcon(
+                        FontAwesomeIcons.xmark,
+                        size: 16,
+                        color: AppColors.textSecondary,
+                      ),
+                      onPressed: () => Navigator.of(ctx).pop(),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+
+                // Bahasa Indonesia (Active)
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.brandPrimary,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Bahasa Indonesia',
+                              style: AppTextStyles.bodySemiBold,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Bahasa utama aplikasi (Default)',
+                              style: AppTextStyles.caption,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const StatusPill(
+                        label: 'Aktif',
+                        tone: StatusTone.success,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // English (Coming Soon)
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceHover,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'English',
+                              style: AppTextStyles.bodySemiBold.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Dukungan Bahasa Inggris sedang dalam pengembangan.',
+                              style: AppTextStyles.caption,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const StatusPill(
+                        label: 'Coming Soon',
+                        tone: StatusTone.warning,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TouchButton(
+                      label: 'Tutup',
+                      variant: TouchButtonVariant.primary,
+                      onPressed: () => Navigator.of(ctx).pop(),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _pinHomeShortcut(BrandSettings brand) async {
     try {
       final ok = await pinBrandHomeShortcut(
@@ -296,6 +442,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     actionLabel: 'Atur Brand',
                     actionIcon: FontAwesomeIcons.pen,
                     onPressed: _openBrandModal,
+                  ),
+                  _SettingsActionTile(
+                    icon: FontAwesomeIcons.globe,
+                    iconBg: AppColors.infoSoft,
+                    iconColor: AppColors.info,
+                    title: 'Bahasa Aplikasi',
+                    subtitle: 'Bahasa Indonesia (English: Coming Soon)',
+                    badge: const StatusPill(
+                      label: 'ID',
+                      tone: StatusTone.neutral,
+                    ),
+                    actionLabel: 'Atur Bahasa',
+                    onPressed: _openLanguageModal,
                   ),
                   if (supportsHomeShortcut)
                     _SettingsActionTile(
