@@ -16,6 +16,7 @@ import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/finance_repository.dart';
 import '../../../data/repositories/pos_repository.dart';
 import '../../auth/auth_controller.dart';
+import 'bill_preview_modal.dart';
 
 const List<String> kQuickVoidReasons = [
   'Salah input menu',
@@ -300,8 +301,21 @@ class _TransactionDetailModalState
                         onPressed: _openVoidDialog,
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                   ],
+                  Expanded(
+                    child: TouchButton(
+                      label: 'Preview Bill',
+                      icon: FontAwesomeIcons.receipt,
+                      variant: TouchButtonVariant.primary,
+                      expanded: true,
+                      onPressed: () => showBillPreviewModal(
+                        context,
+                        transaction: _tx,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: TouchButton(
                       label: 'Tutup',

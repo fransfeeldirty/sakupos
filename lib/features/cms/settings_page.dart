@@ -14,6 +14,7 @@ import '../../core/utils/platform_file.dart';
 import '../../core/utils/update_checker.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/issue_report_modal.dart';
+import '../../core/widgets/receipt_bill_view.dart';
 import '../../core/widgets/status_pill.dart';
 import '../../core/widgets/touch_button.dart';
 import '../../core/widgets/update_banner.dart';
@@ -56,6 +57,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       context: context,
       barrierDismissible: false,
       builder: (_) => const _BrandSettingsDialog(),
+    );
+  }
+
+  Future<void> _openBillTemplateModal() async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const _BillTemplateSettingsDialog(),
     );
   }
 
@@ -442,6 +451,22 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     actionLabel: 'Atur Brand',
                     actionIcon: FontAwesomeIcons.pen,
                     onPressed: _openBrandModal,
+                  ),
+                  _SettingsActionTile(
+                    icon: FontAwesomeIcons.receipt,
+                    iconBg: AppColors.brandAccentSoft,
+                    iconColor: AppColors.brandAccent,
+                    title: 'Template Struk & Logo Bill',
+                    subtitle:
+                        'Preview bill offline (${brand.billPaperWidth}) • Logo ${brand.billShowLogo ? 'aktif' : 'sembunyi'} • Auto-preview ${brand.billAutoPreview ? 'aktif' : 'nonaktif'}',
+                    badge: StatusPill(
+                      label: brand.billPaperWidth,
+                      tone: StatusTone.neutral,
+                      tabular: true,
+                    ),
+                    actionLabel: 'Atur Bill',
+                    actionIcon: FontAwesomeIcons.receipt,
+                    onPressed: _openBillTemplateModal,
                   ),
                   _SettingsActionTile(
                     icon: FontAwesomeIcons.globe,
@@ -1351,6 +1376,426 @@ class _QrisSettingsDialogState extends ConsumerState<_QrisSettingsDialog> {
                     variant: TouchButtonVariant.primary,
                     loading: _savingNmid,
                     onPressed: _saveNmid,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Focused split-view modal for editing receipt / bill template & store logo
+/// with an interactive live offline ReceiptBillView preview.
+class _BillTemplateSettingsDialog extends ConsumerStatefulWidget {
+  const _BillTemplateSettingsDialog();
+
+  @override
+  ConsumerState<_BillTemplateSettingsDialog> createState() =>
+      _BillTemplateSettingsDialogState();
+}
+
+class _BillTemplateSettingsDialogState
+    extends ConsumerState<_BillTemplateSettingsDialog> {
+  final _addressCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
+  final _footerCtrl = TextEditingController();
+  bool _showLogo = true;
+  String _paperWidth = kDefaultBillPaperWidth;
+  bool _autoPreview = false;
+  bool _loaded = false;
+  bool _busySave = false;
+  bool _busyLogo = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _addressCtrl.dispose();
+    _phoneCtrl.dispose();
+    _footerCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _uploadLogo() async {
+    if (_busyLogo) return;
+    setState(() {
+      _busyLogo = true;
+      _error = null;
+    });
+    try {
+      final picked = await FilePicker.pickFile(type: FileType.image);
+      if (picked == null) {
+        if (mounted) setState(() => _busyLogo = false);
+        return;
+      }
+      final bytes = await picked.readAsBytes();
+      await ref.read(backupRepositoryProvider).saveBrandLogoBytes(
+            bytes: bytes,
+            fileName: picked.name,
+          );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      }
+    } finally {
+      if (mounted) setState(() => _busyLogo = false);
+    }
+  }
+
+  Future<void> _resetLogo() async {
+    await ref.read(backupRepositoryProvider).clearBrandLogo();
+  }
+
+  Future<void> _save() async {
+    if (_busySave) return;
+    setState(() {
+      _busySave = true;
+      _error = null;
+    });
+    try {
+      await ref.read(backupRepositoryProvider).saveBillTemplateSettings(
+            storeAddress: _addressCtrl.text,
+            storePhone: _phoneCtrl.text,
+            receiptFooter: _footerCtrl.text,
+            billShowLogo: _showLogo,
+            billPaperWidth: _paperWidth,
+            billAutoPreview: _autoPreview,
+          );
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busySave = false;
+          _error = e.toString();
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(_appSettingsProvider).value ?? const {};
+    final brand = BrandSettings.fromMap(settings);
+
+    if (!_loaded && settings.isNotEmpty) {
+      _loaded = true;
+      _addressCtrl.text = brand.storeAddress;
+      _phoneCtrl.text = brand.storePhone;
+      _footerCtrl.text = brand.receiptFooter;
+      _showLogo = brand.billShowLogo;
+      _paperWidth = brand.billPaperWidth;
+      _autoPreview = brand.billAutoPreview;
+    }
+
+    final livePreviewBrand = brand.copyWith(
+      storeAddress: _addressCtrl.text,
+      storePhone: _phoneCtrl.text,
+      receiptFooter: _footerCtrl.text,
+      billShowLogo: _showLogo,
+      billPaperWidth: _paperWidth,
+      billAutoPreview: _autoPreview,
+    );
+
+    final sampleInvoice =
+        '${brand.invoicePrefix}-${toCompactDate(DateTime.now())}-001';
+
+    return Dialog(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 920, maxHeight: 680),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Template Struk & Logo Bill',
+                            style: AppTextStyles.h2),
+                        Text(
+                          'Atur logo, identitas alamat, dan tampilan struk digital offline secara langsung.',
+                          style: AppTextStyles.caption,
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Tutup',
+                    icon: const FaIcon(
+                      FontAwesomeIcons.xmark,
+                      size: 16,
+                      color: AppColors.textSecondary,
+                    ),
+                    onPressed:
+                        _busySave ? null : () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Left: Form controls
+                    Expanded(
+                      flex: 5,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.only(right: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Logo upload card
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: AppColors.surfaceHover,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: Row(
+                                children: [
+                                  _BrandMiniPreview(brand: brand),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text('Logo pada Struk',
+                                            style: AppTextStyles.bodySemiBold),
+                                        Text(
+                                          'PNG/JPG/WebP maks 2 MB (sinkron dengan logo aplikasi).',
+                                          style: AppTextStyles.caption,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  TouchButton(
+                                    label: 'Ganti Logo',
+                                    icon: FontAwesomeIcons.pen,
+                                    variant: TouchButtonVariant.outline,
+                                    minHeight: 38,
+                                    loading: _busyLogo,
+                                    onPressed: _uploadLogo,
+                                  ),
+                                  if (brand.hasCustomLogo) ...[
+                                    const SizedBox(width: 6),
+                                    TouchButton(
+                                      label: 'Reset',
+                                      variant: TouchButtonVariant.subtle,
+                                      minHeight: 38,
+                                      onPressed: _resetLogo,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+
+                            Text('Alamat Toko (Opsional)',
+                                style: AppTextStyles.captionMedium),
+                            const SizedBox(height: 4),
+                            TextField(
+                              controller: _addressCtrl,
+                              maxLength: 160,
+                              maxLines: 2,
+                              onChanged: (_) => setState(() {}),
+                              decoration: const InputDecoration(
+                                hintText: 'Contoh: Jl. Merdeka No. 12, Bandung',
+                                counterText: '',
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+
+                            Text('No. Telepon / WhatsApp (Opsional)',
+                                style: AppTextStyles.captionMedium),
+                            const SizedBox(height: 4),
+                            TextField(
+                              controller: _phoneCtrl,
+                              maxLength: 32,
+                              onChanged: (_) => setState(() {}),
+                              decoration: const InputDecoration(
+                                hintText: 'Contoh: 0812-3456-7890',
+                                counterText: '',
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+
+                            Text('Catatan Footer Struk',
+                                style: AppTextStyles.captionMedium),
+                            const SizedBox(height: 4),
+                            TextField(
+                              controller: _footerCtrl,
+                              maxLength: 160,
+                              maxLines: 2,
+                              onChanged: (_) => setState(() {}),
+                              decoration: const InputDecoration(
+                                hintText: 'Terima kasih atas kunjungan Anda!',
+                                counterText: '',
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+
+                            Text('Ukuran Kertas Preview',
+                                style: AppTextStyles.captionMedium),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                for (final w in ['58mm', '80mm']) ...[
+                                  if (w == '80mm') const SizedBox(width: 8),
+                                  Expanded(
+                                    child: TouchButton(
+                                      label: w == '58mm'
+                                          ? '58mm (Kompak)'
+                                          : '80mm (Lebar)',
+                                      variant: _paperWidth == w
+                                          ? TouchButtonVariant.primary
+                                          : TouchButtonVariant.outline,
+                                      expanded: true,
+                                      minHeight: 40,
+                                      onPressed: () =>
+                                          setState(() => _paperWidth = w),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text('Tampilkan Logo di Bill',
+                                  style: AppTextStyles.bodySemiBold),
+                              subtitle: Text(
+                                'Menampilkan logo toko di bagian atas struk.',
+                                style: AppTextStyles.caption,
+                              ),
+                              value: _showLogo,
+                              onChanged: (v) => setState(() => _showLogo = v),
+                            ),
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text('Buka Bill Otomatis Setelah Bayar',
+                                  style: AppTextStyles.bodySemiBold),
+                              subtitle: Text(
+                                'Langsung menampilkan Preview Bill setiap transaksi selesai.',
+                                style: AppTextStyles.caption,
+                              ),
+                              value: _autoPreview,
+                              onChanged: (v) =>
+                                  setState(() => _autoPreview = v),
+                            ),
+
+                            if (_error != null) ...[
+                              const SizedBox(height: 10),
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: AppColors.dangerSoft,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  _error!,
+                                  style: AppTextStyles.captionMedium.copyWith(
+                                    color: AppColors.danger,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    Container(width: 1, color: AppColors.border),
+
+                    // Right: Live Bill Preview
+                    Expanded(
+                      flex: 5,
+                      child: Container(
+                        margin: const EdgeInsets.only(left: 16),
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppColors.bgCanvas,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              'LIVE PREVIEW BILL (${_paperWidth.toUpperCase()})',
+                              style: AppTextStyles.label.copyWith(
+                                color: AppColors.textMuted,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Expanded(
+                              child: SingleChildScrollView(
+                                child: Center(
+                                  child: ReceiptBillView(
+                                    brand: livePreviewBrand,
+                                    invoiceNo: sampleInvoice,
+                                    createdAt: DateTime.now(),
+                                    cashierName: 'Kasir Demo',
+                                    orderType: 'dine_in',
+                                    paymentMethod: 'cash',
+                                    items: const [
+                                      ReceiptBillLine(
+                                        itemName: 'Kopi Susu Gula Aren',
+                                        unitPrice: 18000,
+                                        qty: 2,
+                                        lineTotal: 36000,
+                                      ),
+                                      ReceiptBillLine(
+                                        itemName: 'Paket Hemat Pagi',
+                                        unitPrice: 10000,
+                                        qty: 1,
+                                        lineTotal: 10000,
+                                        isBundle: true,
+                                      ),
+                                    ],
+                                    subtotal: 46000,
+                                    discountAmount: 4600,
+                                    totalAmount: 41400,
+                                    cashReceived: 50000,
+                                    changeAmount: 8600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TouchButton(
+                    label: 'Batal',
+                    variant: TouchButtonVariant.outline,
+                    onPressed:
+                        _busySave ? null : () => Navigator.of(context).pop(),
+                  ),
+                  const SizedBox(width: 10),
+                  TouchButton(
+                    label: 'Simpan Template Bill',
+                    icon: FontAwesomeIcons.check,
+                    variant: TouchButtonVariant.primary,
+                    loading: _busySave,
+                    onPressed: _save,
                   ),
                 ],
               ),
