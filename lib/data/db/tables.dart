@@ -111,3 +111,34 @@ class AppSettings extends Table {
   @override
   Set<Column<Object>> get primaryKey => {key};
 }
+
+class CashierShifts extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get openedByUserId => integer().references(Users, #id)();
+  TextColumn get openedByName => text()();
+  DateTimeColumn get openedAt => dateTime().withDefault(currentDateAndTime)();
+  IntColumn get openingCash => integer()();
+  TextColumn get openingNote => text().withDefault(const Constant(''))();
+
+  /// 'open' | 'closed'
+  TextColumn get status => text().withDefault(const Constant('open'))();
+
+  IntColumn get closedByUserId =>
+      integer().nullable().references(Users, #id)();
+  TextColumn get closedByName => text().nullable()();
+  DateTimeColumn get closedAt => dateTime().nullable()();
+
+  IntColumn get cashSales => integer().withDefault(const Constant(0))();
+  IntColumn get qrisSales => integer().withDefault(const Constant(0))();
+  IntColumn get transactionCount => integer().withDefault(const Constant(0))();
+  IntColumn get voidCount => integer().withDefault(const Constant(0))();
+  IntColumn get voidAmount => integer().withDefault(const Constant(0))();
+
+  /// Snapshot: openingCash + cashSales
+  IntColumn get expectedCash => integer().withDefault(const Constant(0))();
+  IntColumn get actualCash => integer().nullable()();
+
+  /// Snapshot: actualCash - expectedCash (0 = pas, >0 = lebih, <0 = kurang)
+  IntColumn get cashDifference => integer().nullable()();
+  TextColumn get closingNote => text().withDefault(const Constant(''))();
+}

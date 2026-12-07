@@ -4685,6 +4685,1089 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   }
 }
 
+class $CashierShiftsTable extends CashierShifts
+    with TableInfo<$CashierShiftsTable, CashierShift> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CashierShiftsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _openedByUserIdMeta = const VerificationMeta(
+    'openedByUserId',
+  );
+  @override
+  late final GeneratedColumn<int> openedByUserId = GeneratedColumn<int>(
+    'opened_by_user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES users (id)',
+    ),
+  );
+  static const VerificationMeta _openedByNameMeta = const VerificationMeta(
+    'openedByName',
+  );
+  @override
+  late final GeneratedColumn<String> openedByName = GeneratedColumn<String>(
+    'opened_by_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _openedAtMeta = const VerificationMeta(
+    'openedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> openedAt = GeneratedColumn<DateTime>(
+    'opened_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _openingCashMeta = const VerificationMeta(
+    'openingCash',
+  );
+  @override
+  late final GeneratedColumn<int> openingCash = GeneratedColumn<int>(
+    'opening_cash',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _openingNoteMeta = const VerificationMeta(
+    'openingNote',
+  );
+  @override
+  late final GeneratedColumn<String> openingNote = GeneratedColumn<String>(
+    'opening_note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('open'),
+  );
+  static const VerificationMeta _closedByUserIdMeta = const VerificationMeta(
+    'closedByUserId',
+  );
+  @override
+  late final GeneratedColumn<int> closedByUserId = GeneratedColumn<int>(
+    'closed_by_user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES users (id)',
+    ),
+  );
+  static const VerificationMeta _closedByNameMeta = const VerificationMeta(
+    'closedByName',
+  );
+  @override
+  late final GeneratedColumn<String> closedByName = GeneratedColumn<String>(
+    'closed_by_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _closedAtMeta = const VerificationMeta(
+    'closedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> closedAt = GeneratedColumn<DateTime>(
+    'closed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cashSalesMeta = const VerificationMeta(
+    'cashSales',
+  );
+  @override
+  late final GeneratedColumn<int> cashSales = GeneratedColumn<int>(
+    'cash_sales',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _qrisSalesMeta = const VerificationMeta(
+    'qrisSales',
+  );
+  @override
+  late final GeneratedColumn<int> qrisSales = GeneratedColumn<int>(
+    'qris_sales',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _transactionCountMeta = const VerificationMeta(
+    'transactionCount',
+  );
+  @override
+  late final GeneratedColumn<int> transactionCount = GeneratedColumn<int>(
+    'transaction_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _voidCountMeta = const VerificationMeta(
+    'voidCount',
+  );
+  @override
+  late final GeneratedColumn<int> voidCount = GeneratedColumn<int>(
+    'void_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _voidAmountMeta = const VerificationMeta(
+    'voidAmount',
+  );
+  @override
+  late final GeneratedColumn<int> voidAmount = GeneratedColumn<int>(
+    'void_amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _expectedCashMeta = const VerificationMeta(
+    'expectedCash',
+  );
+  @override
+  late final GeneratedColumn<int> expectedCash = GeneratedColumn<int>(
+    'expected_cash',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _actualCashMeta = const VerificationMeta(
+    'actualCash',
+  );
+  @override
+  late final GeneratedColumn<int> actualCash = GeneratedColumn<int>(
+    'actual_cash',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cashDifferenceMeta = const VerificationMeta(
+    'cashDifference',
+  );
+  @override
+  late final GeneratedColumn<int> cashDifference = GeneratedColumn<int>(
+    'cash_difference',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _closingNoteMeta = const VerificationMeta(
+    'closingNote',
+  );
+  @override
+  late final GeneratedColumn<String> closingNote = GeneratedColumn<String>(
+    'closing_note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    openedByUserId,
+    openedByName,
+    openedAt,
+    openingCash,
+    openingNote,
+    status,
+    closedByUserId,
+    closedByName,
+    closedAt,
+    cashSales,
+    qrisSales,
+    transactionCount,
+    voidCount,
+    voidAmount,
+    expectedCash,
+    actualCash,
+    cashDifference,
+    closingNote,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cashier_shifts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CashierShift> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('opened_by_user_id')) {
+      context.handle(
+        _openedByUserIdMeta,
+        openedByUserId.isAcceptableOrUnknown(
+          data['opened_by_user_id']!,
+          _openedByUserIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_openedByUserIdMeta);
+    }
+    if (data.containsKey('opened_by_name')) {
+      context.handle(
+        _openedByNameMeta,
+        openedByName.isAcceptableOrUnknown(
+          data['opened_by_name']!,
+          _openedByNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_openedByNameMeta);
+    }
+    if (data.containsKey('opened_at')) {
+      context.handle(
+        _openedAtMeta,
+        openedAt.isAcceptableOrUnknown(data['opened_at']!, _openedAtMeta),
+      );
+    }
+    if (data.containsKey('opening_cash')) {
+      context.handle(
+        _openingCashMeta,
+        openingCash.isAcceptableOrUnknown(
+          data['opening_cash']!,
+          _openingCashMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_openingCashMeta);
+    }
+    if (data.containsKey('opening_note')) {
+      context.handle(
+        _openingNoteMeta,
+        openingNote.isAcceptableOrUnknown(
+          data['opening_note']!,
+          _openingNoteMeta,
+        ),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('closed_by_user_id')) {
+      context.handle(
+        _closedByUserIdMeta,
+        closedByUserId.isAcceptableOrUnknown(
+          data['closed_by_user_id']!,
+          _closedByUserIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('closed_by_name')) {
+      context.handle(
+        _closedByNameMeta,
+        closedByName.isAcceptableOrUnknown(
+          data['closed_by_name']!,
+          _closedByNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('closed_at')) {
+      context.handle(
+        _closedAtMeta,
+        closedAt.isAcceptableOrUnknown(data['closed_at']!, _closedAtMeta),
+      );
+    }
+    if (data.containsKey('cash_sales')) {
+      context.handle(
+        _cashSalesMeta,
+        cashSales.isAcceptableOrUnknown(data['cash_sales']!, _cashSalesMeta),
+      );
+    }
+    if (data.containsKey('qris_sales')) {
+      context.handle(
+        _qrisSalesMeta,
+        qrisSales.isAcceptableOrUnknown(data['qris_sales']!, _qrisSalesMeta),
+      );
+    }
+    if (data.containsKey('transaction_count')) {
+      context.handle(
+        _transactionCountMeta,
+        transactionCount.isAcceptableOrUnknown(
+          data['transaction_count']!,
+          _transactionCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('void_count')) {
+      context.handle(
+        _voidCountMeta,
+        voidCount.isAcceptableOrUnknown(data['void_count']!, _voidCountMeta),
+      );
+    }
+    if (data.containsKey('void_amount')) {
+      context.handle(
+        _voidAmountMeta,
+        voidAmount.isAcceptableOrUnknown(data['void_amount']!, _voidAmountMeta),
+      );
+    }
+    if (data.containsKey('expected_cash')) {
+      context.handle(
+        _expectedCashMeta,
+        expectedCash.isAcceptableOrUnknown(
+          data['expected_cash']!,
+          _expectedCashMeta,
+        ),
+      );
+    }
+    if (data.containsKey('actual_cash')) {
+      context.handle(
+        _actualCashMeta,
+        actualCash.isAcceptableOrUnknown(data['actual_cash']!, _actualCashMeta),
+      );
+    }
+    if (data.containsKey('cash_difference')) {
+      context.handle(
+        _cashDifferenceMeta,
+        cashDifference.isAcceptableOrUnknown(
+          data['cash_difference']!,
+          _cashDifferenceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('closing_note')) {
+      context.handle(
+        _closingNoteMeta,
+        closingNote.isAcceptableOrUnknown(
+          data['closing_note']!,
+          _closingNoteMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CashierShift map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CashierShift(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      openedByUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}opened_by_user_id'],
+      )!,
+      openedByName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}opened_by_name'],
+      )!,
+      openedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}opened_at'],
+      )!,
+      openingCash: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}opening_cash'],
+      )!,
+      openingNote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}opening_note'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      closedByUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}closed_by_user_id'],
+      ),
+      closedByName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}closed_by_name'],
+      ),
+      closedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}closed_at'],
+      ),
+      cashSales: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cash_sales'],
+      )!,
+      qrisSales: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}qris_sales'],
+      )!,
+      transactionCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}transaction_count'],
+      )!,
+      voidCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}void_count'],
+      )!,
+      voidAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}void_amount'],
+      )!,
+      expectedCash: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}expected_cash'],
+      )!,
+      actualCash: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}actual_cash'],
+      ),
+      cashDifference: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cash_difference'],
+      ),
+      closingNote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}closing_note'],
+      )!,
+    );
+  }
+
+  @override
+  $CashierShiftsTable createAlias(String alias) {
+    return $CashierShiftsTable(attachedDatabase, alias);
+  }
+}
+
+class CashierShift extends DataClass implements Insertable<CashierShift> {
+  final int id;
+  final int openedByUserId;
+  final String openedByName;
+  final DateTime openedAt;
+  final int openingCash;
+  final String openingNote;
+
+  /// 'open' | 'closed'
+  final String status;
+  final int? closedByUserId;
+  final String? closedByName;
+  final DateTime? closedAt;
+  final int cashSales;
+  final int qrisSales;
+  final int transactionCount;
+  final int voidCount;
+  final int voidAmount;
+
+  /// Snapshot: openingCash + cashSales
+  final int expectedCash;
+  final int? actualCash;
+
+  /// Snapshot: actualCash - expectedCash (0 = pas, >0 = lebih, <0 = kurang)
+  final int? cashDifference;
+  final String closingNote;
+  const CashierShift({
+    required this.id,
+    required this.openedByUserId,
+    required this.openedByName,
+    required this.openedAt,
+    required this.openingCash,
+    required this.openingNote,
+    required this.status,
+    this.closedByUserId,
+    this.closedByName,
+    this.closedAt,
+    required this.cashSales,
+    required this.qrisSales,
+    required this.transactionCount,
+    required this.voidCount,
+    required this.voidAmount,
+    required this.expectedCash,
+    this.actualCash,
+    this.cashDifference,
+    required this.closingNote,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['opened_by_user_id'] = Variable<int>(openedByUserId);
+    map['opened_by_name'] = Variable<String>(openedByName);
+    map['opened_at'] = Variable<DateTime>(openedAt);
+    map['opening_cash'] = Variable<int>(openingCash);
+    map['opening_note'] = Variable<String>(openingNote);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || closedByUserId != null) {
+      map['closed_by_user_id'] = Variable<int>(closedByUserId);
+    }
+    if (!nullToAbsent || closedByName != null) {
+      map['closed_by_name'] = Variable<String>(closedByName);
+    }
+    if (!nullToAbsent || closedAt != null) {
+      map['closed_at'] = Variable<DateTime>(closedAt);
+    }
+    map['cash_sales'] = Variable<int>(cashSales);
+    map['qris_sales'] = Variable<int>(qrisSales);
+    map['transaction_count'] = Variable<int>(transactionCount);
+    map['void_count'] = Variable<int>(voidCount);
+    map['void_amount'] = Variable<int>(voidAmount);
+    map['expected_cash'] = Variable<int>(expectedCash);
+    if (!nullToAbsent || actualCash != null) {
+      map['actual_cash'] = Variable<int>(actualCash);
+    }
+    if (!nullToAbsent || cashDifference != null) {
+      map['cash_difference'] = Variable<int>(cashDifference);
+    }
+    map['closing_note'] = Variable<String>(closingNote);
+    return map;
+  }
+
+  CashierShiftsCompanion toCompanion(bool nullToAbsent) {
+    return CashierShiftsCompanion(
+      id: Value(id),
+      openedByUserId: Value(openedByUserId),
+      openedByName: Value(openedByName),
+      openedAt: Value(openedAt),
+      openingCash: Value(openingCash),
+      openingNote: Value(openingNote),
+      status: Value(status),
+      closedByUserId: closedByUserId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(closedByUserId),
+      closedByName: closedByName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(closedByName),
+      closedAt: closedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(closedAt),
+      cashSales: Value(cashSales),
+      qrisSales: Value(qrisSales),
+      transactionCount: Value(transactionCount),
+      voidCount: Value(voidCount),
+      voidAmount: Value(voidAmount),
+      expectedCash: Value(expectedCash),
+      actualCash: actualCash == null && nullToAbsent
+          ? const Value.absent()
+          : Value(actualCash),
+      cashDifference: cashDifference == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cashDifference),
+      closingNote: Value(closingNote),
+    );
+  }
+
+  factory CashierShift.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CashierShift(
+      id: serializer.fromJson<int>(json['id']),
+      openedByUserId: serializer.fromJson<int>(json['openedByUserId']),
+      openedByName: serializer.fromJson<String>(json['openedByName']),
+      openedAt: serializer.fromJson<DateTime>(json['openedAt']),
+      openingCash: serializer.fromJson<int>(json['openingCash']),
+      openingNote: serializer.fromJson<String>(json['openingNote']),
+      status: serializer.fromJson<String>(json['status']),
+      closedByUserId: serializer.fromJson<int?>(json['closedByUserId']),
+      closedByName: serializer.fromJson<String?>(json['closedByName']),
+      closedAt: serializer.fromJson<DateTime?>(json['closedAt']),
+      cashSales: serializer.fromJson<int>(json['cashSales']),
+      qrisSales: serializer.fromJson<int>(json['qrisSales']),
+      transactionCount: serializer.fromJson<int>(json['transactionCount']),
+      voidCount: serializer.fromJson<int>(json['voidCount']),
+      voidAmount: serializer.fromJson<int>(json['voidAmount']),
+      expectedCash: serializer.fromJson<int>(json['expectedCash']),
+      actualCash: serializer.fromJson<int?>(json['actualCash']),
+      cashDifference: serializer.fromJson<int?>(json['cashDifference']),
+      closingNote: serializer.fromJson<String>(json['closingNote']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'openedByUserId': serializer.toJson<int>(openedByUserId),
+      'openedByName': serializer.toJson<String>(openedByName),
+      'openedAt': serializer.toJson<DateTime>(openedAt),
+      'openingCash': serializer.toJson<int>(openingCash),
+      'openingNote': serializer.toJson<String>(openingNote),
+      'status': serializer.toJson<String>(status),
+      'closedByUserId': serializer.toJson<int?>(closedByUserId),
+      'closedByName': serializer.toJson<String?>(closedByName),
+      'closedAt': serializer.toJson<DateTime?>(closedAt),
+      'cashSales': serializer.toJson<int>(cashSales),
+      'qrisSales': serializer.toJson<int>(qrisSales),
+      'transactionCount': serializer.toJson<int>(transactionCount),
+      'voidCount': serializer.toJson<int>(voidCount),
+      'voidAmount': serializer.toJson<int>(voidAmount),
+      'expectedCash': serializer.toJson<int>(expectedCash),
+      'actualCash': serializer.toJson<int?>(actualCash),
+      'cashDifference': serializer.toJson<int?>(cashDifference),
+      'closingNote': serializer.toJson<String>(closingNote),
+    };
+  }
+
+  CashierShift copyWith({
+    int? id,
+    int? openedByUserId,
+    String? openedByName,
+    DateTime? openedAt,
+    int? openingCash,
+    String? openingNote,
+    String? status,
+    Value<int?> closedByUserId = const Value.absent(),
+    Value<String?> closedByName = const Value.absent(),
+    Value<DateTime?> closedAt = const Value.absent(),
+    int? cashSales,
+    int? qrisSales,
+    int? transactionCount,
+    int? voidCount,
+    int? voidAmount,
+    int? expectedCash,
+    Value<int?> actualCash = const Value.absent(),
+    Value<int?> cashDifference = const Value.absent(),
+    String? closingNote,
+  }) => CashierShift(
+    id: id ?? this.id,
+    openedByUserId: openedByUserId ?? this.openedByUserId,
+    openedByName: openedByName ?? this.openedByName,
+    openedAt: openedAt ?? this.openedAt,
+    openingCash: openingCash ?? this.openingCash,
+    openingNote: openingNote ?? this.openingNote,
+    status: status ?? this.status,
+    closedByUserId: closedByUserId.present
+        ? closedByUserId.value
+        : this.closedByUserId,
+    closedByName: closedByName.present ? closedByName.value : this.closedByName,
+    closedAt: closedAt.present ? closedAt.value : this.closedAt,
+    cashSales: cashSales ?? this.cashSales,
+    qrisSales: qrisSales ?? this.qrisSales,
+    transactionCount: transactionCount ?? this.transactionCount,
+    voidCount: voidCount ?? this.voidCount,
+    voidAmount: voidAmount ?? this.voidAmount,
+    expectedCash: expectedCash ?? this.expectedCash,
+    actualCash: actualCash.present ? actualCash.value : this.actualCash,
+    cashDifference: cashDifference.present
+        ? cashDifference.value
+        : this.cashDifference,
+    closingNote: closingNote ?? this.closingNote,
+  );
+  CashierShift copyWithCompanion(CashierShiftsCompanion data) {
+    return CashierShift(
+      id: data.id.present ? data.id.value : this.id,
+      openedByUserId: data.openedByUserId.present
+          ? data.openedByUserId.value
+          : this.openedByUserId,
+      openedByName: data.openedByName.present
+          ? data.openedByName.value
+          : this.openedByName,
+      openedAt: data.openedAt.present ? data.openedAt.value : this.openedAt,
+      openingCash: data.openingCash.present
+          ? data.openingCash.value
+          : this.openingCash,
+      openingNote: data.openingNote.present
+          ? data.openingNote.value
+          : this.openingNote,
+      status: data.status.present ? data.status.value : this.status,
+      closedByUserId: data.closedByUserId.present
+          ? data.closedByUserId.value
+          : this.closedByUserId,
+      closedByName: data.closedByName.present
+          ? data.closedByName.value
+          : this.closedByName,
+      closedAt: data.closedAt.present ? data.closedAt.value : this.closedAt,
+      cashSales: data.cashSales.present ? data.cashSales.value : this.cashSales,
+      qrisSales: data.qrisSales.present ? data.qrisSales.value : this.qrisSales,
+      transactionCount: data.transactionCount.present
+          ? data.transactionCount.value
+          : this.transactionCount,
+      voidCount: data.voidCount.present ? data.voidCount.value : this.voidCount,
+      voidAmount: data.voidAmount.present
+          ? data.voidAmount.value
+          : this.voidAmount,
+      expectedCash: data.expectedCash.present
+          ? data.expectedCash.value
+          : this.expectedCash,
+      actualCash: data.actualCash.present
+          ? data.actualCash.value
+          : this.actualCash,
+      cashDifference: data.cashDifference.present
+          ? data.cashDifference.value
+          : this.cashDifference,
+      closingNote: data.closingNote.present
+          ? data.closingNote.value
+          : this.closingNote,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CashierShift(')
+          ..write('id: $id, ')
+          ..write('openedByUserId: $openedByUserId, ')
+          ..write('openedByName: $openedByName, ')
+          ..write('openedAt: $openedAt, ')
+          ..write('openingCash: $openingCash, ')
+          ..write('openingNote: $openingNote, ')
+          ..write('status: $status, ')
+          ..write('closedByUserId: $closedByUserId, ')
+          ..write('closedByName: $closedByName, ')
+          ..write('closedAt: $closedAt, ')
+          ..write('cashSales: $cashSales, ')
+          ..write('qrisSales: $qrisSales, ')
+          ..write('transactionCount: $transactionCount, ')
+          ..write('voidCount: $voidCount, ')
+          ..write('voidAmount: $voidAmount, ')
+          ..write('expectedCash: $expectedCash, ')
+          ..write('actualCash: $actualCash, ')
+          ..write('cashDifference: $cashDifference, ')
+          ..write('closingNote: $closingNote')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    openedByUserId,
+    openedByName,
+    openedAt,
+    openingCash,
+    openingNote,
+    status,
+    closedByUserId,
+    closedByName,
+    closedAt,
+    cashSales,
+    qrisSales,
+    transactionCount,
+    voidCount,
+    voidAmount,
+    expectedCash,
+    actualCash,
+    cashDifference,
+    closingNote,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CashierShift &&
+          other.id == this.id &&
+          other.openedByUserId == this.openedByUserId &&
+          other.openedByName == this.openedByName &&
+          other.openedAt == this.openedAt &&
+          other.openingCash == this.openingCash &&
+          other.openingNote == this.openingNote &&
+          other.status == this.status &&
+          other.closedByUserId == this.closedByUserId &&
+          other.closedByName == this.closedByName &&
+          other.closedAt == this.closedAt &&
+          other.cashSales == this.cashSales &&
+          other.qrisSales == this.qrisSales &&
+          other.transactionCount == this.transactionCount &&
+          other.voidCount == this.voidCount &&
+          other.voidAmount == this.voidAmount &&
+          other.expectedCash == this.expectedCash &&
+          other.actualCash == this.actualCash &&
+          other.cashDifference == this.cashDifference &&
+          other.closingNote == this.closingNote);
+}
+
+class CashierShiftsCompanion extends UpdateCompanion<CashierShift> {
+  final Value<int> id;
+  final Value<int> openedByUserId;
+  final Value<String> openedByName;
+  final Value<DateTime> openedAt;
+  final Value<int> openingCash;
+  final Value<String> openingNote;
+  final Value<String> status;
+  final Value<int?> closedByUserId;
+  final Value<String?> closedByName;
+  final Value<DateTime?> closedAt;
+  final Value<int> cashSales;
+  final Value<int> qrisSales;
+  final Value<int> transactionCount;
+  final Value<int> voidCount;
+  final Value<int> voidAmount;
+  final Value<int> expectedCash;
+  final Value<int?> actualCash;
+  final Value<int?> cashDifference;
+  final Value<String> closingNote;
+  const CashierShiftsCompanion({
+    this.id = const Value.absent(),
+    this.openedByUserId = const Value.absent(),
+    this.openedByName = const Value.absent(),
+    this.openedAt = const Value.absent(),
+    this.openingCash = const Value.absent(),
+    this.openingNote = const Value.absent(),
+    this.status = const Value.absent(),
+    this.closedByUserId = const Value.absent(),
+    this.closedByName = const Value.absent(),
+    this.closedAt = const Value.absent(),
+    this.cashSales = const Value.absent(),
+    this.qrisSales = const Value.absent(),
+    this.transactionCount = const Value.absent(),
+    this.voidCount = const Value.absent(),
+    this.voidAmount = const Value.absent(),
+    this.expectedCash = const Value.absent(),
+    this.actualCash = const Value.absent(),
+    this.cashDifference = const Value.absent(),
+    this.closingNote = const Value.absent(),
+  });
+  CashierShiftsCompanion.insert({
+    this.id = const Value.absent(),
+    required int openedByUserId,
+    required String openedByName,
+    this.openedAt = const Value.absent(),
+    required int openingCash,
+    this.openingNote = const Value.absent(),
+    this.status = const Value.absent(),
+    this.closedByUserId = const Value.absent(),
+    this.closedByName = const Value.absent(),
+    this.closedAt = const Value.absent(),
+    this.cashSales = const Value.absent(),
+    this.qrisSales = const Value.absent(),
+    this.transactionCount = const Value.absent(),
+    this.voidCount = const Value.absent(),
+    this.voidAmount = const Value.absent(),
+    this.expectedCash = const Value.absent(),
+    this.actualCash = const Value.absent(),
+    this.cashDifference = const Value.absent(),
+    this.closingNote = const Value.absent(),
+  }) : openedByUserId = Value(openedByUserId),
+       openedByName = Value(openedByName),
+       openingCash = Value(openingCash);
+  static Insertable<CashierShift> custom({
+    Expression<int>? id,
+    Expression<int>? openedByUserId,
+    Expression<String>? openedByName,
+    Expression<DateTime>? openedAt,
+    Expression<int>? openingCash,
+    Expression<String>? openingNote,
+    Expression<String>? status,
+    Expression<int>? closedByUserId,
+    Expression<String>? closedByName,
+    Expression<DateTime>? closedAt,
+    Expression<int>? cashSales,
+    Expression<int>? qrisSales,
+    Expression<int>? transactionCount,
+    Expression<int>? voidCount,
+    Expression<int>? voidAmount,
+    Expression<int>? expectedCash,
+    Expression<int>? actualCash,
+    Expression<int>? cashDifference,
+    Expression<String>? closingNote,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (openedByUserId != null) 'opened_by_user_id': openedByUserId,
+      if (openedByName != null) 'opened_by_name': openedByName,
+      if (openedAt != null) 'opened_at': openedAt,
+      if (openingCash != null) 'opening_cash': openingCash,
+      if (openingNote != null) 'opening_note': openingNote,
+      if (status != null) 'status': status,
+      if (closedByUserId != null) 'closed_by_user_id': closedByUserId,
+      if (closedByName != null) 'closed_by_name': closedByName,
+      if (closedAt != null) 'closed_at': closedAt,
+      if (cashSales != null) 'cash_sales': cashSales,
+      if (qrisSales != null) 'qris_sales': qrisSales,
+      if (transactionCount != null) 'transaction_count': transactionCount,
+      if (voidCount != null) 'void_count': voidCount,
+      if (voidAmount != null) 'void_amount': voidAmount,
+      if (expectedCash != null) 'expected_cash': expectedCash,
+      if (actualCash != null) 'actual_cash': actualCash,
+      if (cashDifference != null) 'cash_difference': cashDifference,
+      if (closingNote != null) 'closing_note': closingNote,
+    });
+  }
+
+  CashierShiftsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? openedByUserId,
+    Value<String>? openedByName,
+    Value<DateTime>? openedAt,
+    Value<int>? openingCash,
+    Value<String>? openingNote,
+    Value<String>? status,
+    Value<int?>? closedByUserId,
+    Value<String?>? closedByName,
+    Value<DateTime?>? closedAt,
+    Value<int>? cashSales,
+    Value<int>? qrisSales,
+    Value<int>? transactionCount,
+    Value<int>? voidCount,
+    Value<int>? voidAmount,
+    Value<int>? expectedCash,
+    Value<int?>? actualCash,
+    Value<int?>? cashDifference,
+    Value<String>? closingNote,
+  }) {
+    return CashierShiftsCompanion(
+      id: id ?? this.id,
+      openedByUserId: openedByUserId ?? this.openedByUserId,
+      openedByName: openedByName ?? this.openedByName,
+      openedAt: openedAt ?? this.openedAt,
+      openingCash: openingCash ?? this.openingCash,
+      openingNote: openingNote ?? this.openingNote,
+      status: status ?? this.status,
+      closedByUserId: closedByUserId ?? this.closedByUserId,
+      closedByName: closedByName ?? this.closedByName,
+      closedAt: closedAt ?? this.closedAt,
+      cashSales: cashSales ?? this.cashSales,
+      qrisSales: qrisSales ?? this.qrisSales,
+      transactionCount: transactionCount ?? this.transactionCount,
+      voidCount: voidCount ?? this.voidCount,
+      voidAmount: voidAmount ?? this.voidAmount,
+      expectedCash: expectedCash ?? this.expectedCash,
+      actualCash: actualCash ?? this.actualCash,
+      cashDifference: cashDifference ?? this.cashDifference,
+      closingNote: closingNote ?? this.closingNote,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (openedByUserId.present) {
+      map['opened_by_user_id'] = Variable<int>(openedByUserId.value);
+    }
+    if (openedByName.present) {
+      map['opened_by_name'] = Variable<String>(openedByName.value);
+    }
+    if (openedAt.present) {
+      map['opened_at'] = Variable<DateTime>(openedAt.value);
+    }
+    if (openingCash.present) {
+      map['opening_cash'] = Variable<int>(openingCash.value);
+    }
+    if (openingNote.present) {
+      map['opening_note'] = Variable<String>(openingNote.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (closedByUserId.present) {
+      map['closed_by_user_id'] = Variable<int>(closedByUserId.value);
+    }
+    if (closedByName.present) {
+      map['closed_by_name'] = Variable<String>(closedByName.value);
+    }
+    if (closedAt.present) {
+      map['closed_at'] = Variable<DateTime>(closedAt.value);
+    }
+    if (cashSales.present) {
+      map['cash_sales'] = Variable<int>(cashSales.value);
+    }
+    if (qrisSales.present) {
+      map['qris_sales'] = Variable<int>(qrisSales.value);
+    }
+    if (transactionCount.present) {
+      map['transaction_count'] = Variable<int>(transactionCount.value);
+    }
+    if (voidCount.present) {
+      map['void_count'] = Variable<int>(voidCount.value);
+    }
+    if (voidAmount.present) {
+      map['void_amount'] = Variable<int>(voidAmount.value);
+    }
+    if (expectedCash.present) {
+      map['expected_cash'] = Variable<int>(expectedCash.value);
+    }
+    if (actualCash.present) {
+      map['actual_cash'] = Variable<int>(actualCash.value);
+    }
+    if (cashDifference.present) {
+      map['cash_difference'] = Variable<int>(cashDifference.value);
+    }
+    if (closingNote.present) {
+      map['closing_note'] = Variable<String>(closingNote.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CashierShiftsCompanion(')
+          ..write('id: $id, ')
+          ..write('openedByUserId: $openedByUserId, ')
+          ..write('openedByName: $openedByName, ')
+          ..write('openedAt: $openedAt, ')
+          ..write('openingCash: $openingCash, ')
+          ..write('openingNote: $openingNote, ')
+          ..write('status: $status, ')
+          ..write('closedByUserId: $closedByUserId, ')
+          ..write('closedByName: $closedByName, ')
+          ..write('closedAt: $closedAt, ')
+          ..write('cashSales: $cashSales, ')
+          ..write('qrisSales: $qrisSales, ')
+          ..write('transactionCount: $transactionCount, ')
+          ..write('voidCount: $voidCount, ')
+          ..write('voidAmount: $voidAmount, ')
+          ..write('expectedCash: $expectedCash, ')
+          ..write('actualCash: $actualCash, ')
+          ..write('cashDifference: $cashDifference, ')
+          ..write('closingNote: $closingNote')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4700,6 +5783,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $ExpensesTable expenses = $ExpensesTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
+  late final $CashierShiftsTable cashierShifts = $CashierShiftsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4715,6 +5799,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     transactionItems,
     expenses,
     appSettings,
+    cashierShifts,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -8585,6 +9670,690 @@ typedef $$AppSettingsTableProcessedTableManager =
       AppSetting,
       PrefetchHooks Function()
     >;
+typedef $$CashierShiftsTableCreateCompanionBuilder =
+    CashierShiftsCompanion Function({
+      Value<int> id,
+      required int openedByUserId,
+      required String openedByName,
+      Value<DateTime> openedAt,
+      required int openingCash,
+      Value<String> openingNote,
+      Value<String> status,
+      Value<int?> closedByUserId,
+      Value<String?> closedByName,
+      Value<DateTime?> closedAt,
+      Value<int> cashSales,
+      Value<int> qrisSales,
+      Value<int> transactionCount,
+      Value<int> voidCount,
+      Value<int> voidAmount,
+      Value<int> expectedCash,
+      Value<int?> actualCash,
+      Value<int?> cashDifference,
+      Value<String> closingNote,
+    });
+typedef $$CashierShiftsTableUpdateCompanionBuilder =
+    CashierShiftsCompanion Function({
+      Value<int> id,
+      Value<int> openedByUserId,
+      Value<String> openedByName,
+      Value<DateTime> openedAt,
+      Value<int> openingCash,
+      Value<String> openingNote,
+      Value<String> status,
+      Value<int?> closedByUserId,
+      Value<String?> closedByName,
+      Value<DateTime?> closedAt,
+      Value<int> cashSales,
+      Value<int> qrisSales,
+      Value<int> transactionCount,
+      Value<int> voidCount,
+      Value<int> voidAmount,
+      Value<int> expectedCash,
+      Value<int?> actualCash,
+      Value<int?> cashDifference,
+      Value<String> closingNote,
+    });
+
+final class $$CashierShiftsTableReferences
+    extends BaseReferences<_$AppDatabase, $CashierShiftsTable, CashierShift> {
+  $$CashierShiftsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $UsersTable _openedByUserIdTable(_$AppDatabase db) =>
+      db.users.createAlias('cashier_shifts__opened_by_user_id__users__id');
+
+  $$UsersTableProcessedTableManager get openedByUserId {
+    final $_column = $_itemColumn<int>('opened_by_user_id')!;
+
+    final manager = $$UsersTableTableManager(
+      $_db,
+      $_db.users,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_openedByUserIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $UsersTable _closedByUserIdTable(_$AppDatabase db) =>
+      db.users.createAlias('cashier_shifts__closed_by_user_id__users__id');
+
+  $$UsersTableProcessedTableManager? get closedByUserId {
+    final $_column = $_itemColumn<int>('closed_by_user_id');
+    if ($_column == null) return null;
+    final manager = $$UsersTableTableManager(
+      $_db,
+      $_db.users,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_closedByUserIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$CashierShiftsTableFilterComposer
+    extends Composer<_$AppDatabase, $CashierShiftsTable> {
+  $$CashierShiftsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get openedByName => $composableBuilder(
+    column: $table.openedByName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get openedAt => $composableBuilder(
+    column: $table.openedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get openingCash => $composableBuilder(
+    column: $table.openingCash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get openingNote => $composableBuilder(
+    column: $table.openingNote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get closedByName => $composableBuilder(
+    column: $table.closedByName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get closedAt => $composableBuilder(
+    column: $table.closedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cashSales => $composableBuilder(
+    column: $table.cashSales,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get qrisSales => $composableBuilder(
+    column: $table.qrisSales,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get transactionCount => $composableBuilder(
+    column: $table.transactionCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get voidCount => $composableBuilder(
+    column: $table.voidCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get voidAmount => $composableBuilder(
+    column: $table.voidAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get expectedCash => $composableBuilder(
+    column: $table.expectedCash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get actualCash => $composableBuilder(
+    column: $table.actualCash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cashDifference => $composableBuilder(
+    column: $table.cashDifference,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get closingNote => $composableBuilder(
+    column: $table.closingNote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$UsersTableFilterComposer get openedByUserId {
+    final $$UsersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.openedByUserId,
+      referencedTable: $db.users,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsersTableFilterComposer(
+            $db: $db,
+            $table: $db.users,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$UsersTableFilterComposer get closedByUserId {
+    final $$UsersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.closedByUserId,
+      referencedTable: $db.users,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsersTableFilterComposer(
+            $db: $db,
+            $table: $db.users,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CashierShiftsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CashierShiftsTable> {
+  $$CashierShiftsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get openedByName => $composableBuilder(
+    column: $table.openedByName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get openedAt => $composableBuilder(
+    column: $table.openedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get openingCash => $composableBuilder(
+    column: $table.openingCash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get openingNote => $composableBuilder(
+    column: $table.openingNote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get closedByName => $composableBuilder(
+    column: $table.closedByName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get closedAt => $composableBuilder(
+    column: $table.closedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cashSales => $composableBuilder(
+    column: $table.cashSales,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get qrisSales => $composableBuilder(
+    column: $table.qrisSales,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get transactionCount => $composableBuilder(
+    column: $table.transactionCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get voidCount => $composableBuilder(
+    column: $table.voidCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get voidAmount => $composableBuilder(
+    column: $table.voidAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get expectedCash => $composableBuilder(
+    column: $table.expectedCash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get actualCash => $composableBuilder(
+    column: $table.actualCash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cashDifference => $composableBuilder(
+    column: $table.cashDifference,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get closingNote => $composableBuilder(
+    column: $table.closingNote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$UsersTableOrderingComposer get openedByUserId {
+    final $$UsersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.openedByUserId,
+      referencedTable: $db.users,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsersTableOrderingComposer(
+            $db: $db,
+            $table: $db.users,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$UsersTableOrderingComposer get closedByUserId {
+    final $$UsersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.closedByUserId,
+      referencedTable: $db.users,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsersTableOrderingComposer(
+            $db: $db,
+            $table: $db.users,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CashierShiftsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CashierShiftsTable> {
+  $$CashierShiftsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get openedByName => $composableBuilder(
+    column: $table.openedByName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get openedAt =>
+      $composableBuilder(column: $table.openedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get openingCash => $composableBuilder(
+    column: $table.openingCash,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get openingNote => $composableBuilder(
+    column: $table.openingNote,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get closedByName => $composableBuilder(
+    column: $table.closedByName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get closedAt =>
+      $composableBuilder(column: $table.closedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get cashSales =>
+      $composableBuilder(column: $table.cashSales, builder: (column) => column);
+
+  GeneratedColumn<int> get qrisSales =>
+      $composableBuilder(column: $table.qrisSales, builder: (column) => column);
+
+  GeneratedColumn<int> get transactionCount => $composableBuilder(
+    column: $table.transactionCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get voidCount =>
+      $composableBuilder(column: $table.voidCount, builder: (column) => column);
+
+  GeneratedColumn<int> get voidAmount => $composableBuilder(
+    column: $table.voidAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get expectedCash => $composableBuilder(
+    column: $table.expectedCash,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get actualCash => $composableBuilder(
+    column: $table.actualCash,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get cashDifference => $composableBuilder(
+    column: $table.cashDifference,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get closingNote => $composableBuilder(
+    column: $table.closingNote,
+    builder: (column) => column,
+  );
+
+  $$UsersTableAnnotationComposer get openedByUserId {
+    final $$UsersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.openedByUserId,
+      referencedTable: $db.users,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.users,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$UsersTableAnnotationComposer get closedByUserId {
+    final $$UsersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.closedByUserId,
+      referencedTable: $db.users,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.users,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CashierShiftsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CashierShiftsTable,
+          CashierShift,
+          $$CashierShiftsTableFilterComposer,
+          $$CashierShiftsTableOrderingComposer,
+          $$CashierShiftsTableAnnotationComposer,
+          $$CashierShiftsTableCreateCompanionBuilder,
+          $$CashierShiftsTableUpdateCompanionBuilder,
+          (CashierShift, $$CashierShiftsTableReferences),
+          CashierShift,
+          PrefetchHooks Function({bool openedByUserId, bool closedByUserId})
+        > {
+  $$CashierShiftsTableTableManager(_$AppDatabase db, $CashierShiftsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CashierShiftsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CashierShiftsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CashierShiftsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> openedByUserId = const Value.absent(),
+                Value<String> openedByName = const Value.absent(),
+                Value<DateTime> openedAt = const Value.absent(),
+                Value<int> openingCash = const Value.absent(),
+                Value<String> openingNote = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int?> closedByUserId = const Value.absent(),
+                Value<String?> closedByName = const Value.absent(),
+                Value<DateTime?> closedAt = const Value.absent(),
+                Value<int> cashSales = const Value.absent(),
+                Value<int> qrisSales = const Value.absent(),
+                Value<int> transactionCount = const Value.absent(),
+                Value<int> voidCount = const Value.absent(),
+                Value<int> voidAmount = const Value.absent(),
+                Value<int> expectedCash = const Value.absent(),
+                Value<int?> actualCash = const Value.absent(),
+                Value<int?> cashDifference = const Value.absent(),
+                Value<String> closingNote = const Value.absent(),
+              }) => CashierShiftsCompanion(
+                id: id,
+                openedByUserId: openedByUserId,
+                openedByName: openedByName,
+                openedAt: openedAt,
+                openingCash: openingCash,
+                openingNote: openingNote,
+                status: status,
+                closedByUserId: closedByUserId,
+                closedByName: closedByName,
+                closedAt: closedAt,
+                cashSales: cashSales,
+                qrisSales: qrisSales,
+                transactionCount: transactionCount,
+                voidCount: voidCount,
+                voidAmount: voidAmount,
+                expectedCash: expectedCash,
+                actualCash: actualCash,
+                cashDifference: cashDifference,
+                closingNote: closingNote,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int openedByUserId,
+                required String openedByName,
+                Value<DateTime> openedAt = const Value.absent(),
+                required int openingCash,
+                Value<String> openingNote = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int?> closedByUserId = const Value.absent(),
+                Value<String?> closedByName = const Value.absent(),
+                Value<DateTime?> closedAt = const Value.absent(),
+                Value<int> cashSales = const Value.absent(),
+                Value<int> qrisSales = const Value.absent(),
+                Value<int> transactionCount = const Value.absent(),
+                Value<int> voidCount = const Value.absent(),
+                Value<int> voidAmount = const Value.absent(),
+                Value<int> expectedCash = const Value.absent(),
+                Value<int?> actualCash = const Value.absent(),
+                Value<int?> cashDifference = const Value.absent(),
+                Value<String> closingNote = const Value.absent(),
+              }) => CashierShiftsCompanion.insert(
+                id: id,
+                openedByUserId: openedByUserId,
+                openedByName: openedByName,
+                openedAt: openedAt,
+                openingCash: openingCash,
+                openingNote: openingNote,
+                status: status,
+                closedByUserId: closedByUserId,
+                closedByName: closedByName,
+                closedAt: closedAt,
+                cashSales: cashSales,
+                qrisSales: qrisSales,
+                transactionCount: transactionCount,
+                voidCount: voidCount,
+                voidAmount: voidAmount,
+                expectedCash: expectedCash,
+                actualCash: actualCash,
+                cashDifference: cashDifference,
+                closingNote: closingNote,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CashierShiftsTable, CashierShift>(table),
+                  $$CashierShiftsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({openedByUserId = false, closedByUserId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (openedByUserId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.openedByUserId,
+                            referencedTable: $$CashierShiftsTableReferences
+                                ._openedByUserIdTable(db),
+                            referencedColumn: $$CashierShiftsTableReferences
+                                ._openedByUserIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (closedByUserId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.closedByUserId,
+                            referencedTable: $$CashierShiftsTableReferences
+                                ._closedByUserIdTable(db),
+                            referencedColumn: $$CashierShiftsTableReferences
+                                ._closedByUserIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$CashierShiftsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CashierShiftsTable,
+      CashierShift,
+      $$CashierShiftsTableFilterComposer,
+      $$CashierShiftsTableOrderingComposer,
+      $$CashierShiftsTableAnnotationComposer,
+      $$CashierShiftsTableCreateCompanionBuilder,
+      $$CashierShiftsTableUpdateCompanionBuilder,
+      (CashierShift, $$CashierShiftsTableReferences),
+      CashierShift,
+      PrefetchHooks Function({bool openedByUserId, bool closedByUserId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -8609,4 +10378,6 @@ class $AppDatabaseManager {
       $$ExpensesTableTableManager(_db, _db.expenses);
   $$AppSettingsTableTableManager get appSettings =>
       $$AppSettingsTableTableManager(_db, _db.appSettings);
+  $$CashierShiftsTableTableManager get cashierShifts =>
+      $$CashierShiftsTableTableManager(_db, _db.cashierShifts);
 }

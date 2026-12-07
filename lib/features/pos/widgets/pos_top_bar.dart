@@ -10,8 +10,10 @@ import '../../../core/widgets/order_type_toggle.dart';
 import '../../../core/widgets/seporsi_logo.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../../core/widgets/touch_button.dart';
+import '../../../data/repositories/shift_repository.dart';
 import '../../auth/auth_controller.dart';
 import '../pos_controller.dart';
+import 'shift_modals.dart';
 import 'today_history_modal.dart';
 
 class PosTopBar extends ConsumerWidget {
@@ -41,11 +43,14 @@ class PosTopBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(authControllerProvider).session;
     final posState = ref.watch(posControllerProvider);
-    final isWide = MediaQuery.sizeOf(context).width >= 1024;
+    final activeShift = ref.watch(activeShiftProvider).value;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isWide = screenWidth >= 1024;
+    final isExtraWide = screenWidth >= 1240;
 
     return Container(
       height: 68,
-      padding: EdgeInsets.symmetric(horizontal: isWide ? 20 : 14),
+      padding: EdgeInsets.symmetric(horizontal: isWide ? 14 : 10),
       decoration: const BoxDecoration(
         color: AppColors.surface,
         border: Border(
@@ -54,13 +59,16 @@ class PosTopBar extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          SeporsiLogo(compact: !isWide),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: isWide ? 170 : 130),
+            child: SeporsiLogo(compact: !isWide),
+          ),
           if (isWide) ...[
-            const SizedBox(width: 20),
+            const SizedBox(width: 12),
             Container(width: 1, height: 28, color: AppColors.border),
-            const SizedBox(width: 16),
+            const SizedBox(width: 12),
           ] else
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
 
           Expanded(
             child: session == null
@@ -68,7 +76,7 @@ class PosTopBar extends ConsumerWidget {
                 : Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (isWide) ...[
+                      if (isExtraWide) ...[
                         Container(
                           width: 32,
                           height: 32,
@@ -128,44 +136,69 @@ class PosTopBar extends ConsumerWidget {
             },
           ),
 
-          SizedBox(width: isWide ? 10 : 8),
+          SizedBox(width: isWide ? 8 : 6),
+          TouchButton(
+            label: activeShift == null
+                ? (isWide ? 'Buka Shift' : 'Buka')
+                : (isWide ? 'Tutup Shift' : 'Shift'),
+            icon: activeShift == null
+                ? FontAwesomeIcons.cashRegister
+                : FontAwesomeIcons.lock,
+            variant: activeShift == null
+                ? TouchButtonVariant.accent
+                : TouchButtonVariant.success,
+            minHeight: 42,
+            padding: EdgeInsets.symmetric(
+              horizontal: isWide ? 11 : 8,
+              vertical: 8,
+            ),
+            onPressed: () {
+              if (activeShift == null) {
+                showOpenShiftModal(context);
+              } else {
+                showCloseShiftModal(context, activeShift);
+              }
+            },
+          ),
+
+          SizedBox(width: isWide ? 8 : 6),
           TouchButton(
             label: 'Riwayat',
             icon: FontAwesomeIcons.receipt,
             variant: TouchButtonVariant.outline,
-            minHeight: 44,
+            minHeight: 42,
             padding: EdgeInsets.symmetric(
-              horizontal: isWide ? 14 : 10,
-              vertical: 10,
+              horizontal: isWide ? 11 : 8,
+              vertical: 8,
             ),
             onPressed: () => showTodayHistoryModal(context),
           ),
 
           // FR-POS-01: CMS button ONLY rendered when role == admin
           if (session?.isAdmin == true) ...[
-            SizedBox(width: isWide ? 12 : 8),
+            SizedBox(width: isWide ? 8 : 6),
             TouchButton(
               label: isWide ? 'CMS Admin' : 'CMS',
               icon: FontAwesomeIcons.sliders,
               variant: TouchButtonVariant.outline,
-              minHeight: 44,
+              minHeight: 42,
               padding: EdgeInsets.symmetric(
-                horizontal: isWide ? 16 : 12,
-                vertical: 10,
+                horizontal: isWide ? 11 : 9,
+                vertical: 8,
               ),
               onPressed: () => context.go('/cms/menu'),
             ),
           ],
 
-          SizedBox(width: isWide ? 10 : 8),
+          SizedBox(width: isWide ? 8 : 6),
           TouchButton(
-            label: isWide ? 'Ganti User' : 'Kunci',
+            label: isExtraWide ? 'Ganti User' : 'Kunci',
             icon: FontAwesomeIcons.lock,
             variant: TouchButtonVariant.subtle,
-            minHeight: 44,
+            minHeight: 42,
             padding: EdgeInsets.symmetric(
-              horizontal: isWide ? 16 : 12,
-              vertical: 10,
+              horizontal: isWide ? 11 : 9,
+              vertical: 8,
             ),
             onPressed: () =>
                 _handleSwitchUser(context, ref, posState.items.isNotEmpty),
